@@ -39,6 +39,7 @@ public class MainActivity extends ComponentActivity {
     private TextToSpeech tts;
     private boolean ttsOk = false;
     private Camara camara;
+    static boolean enPrimerPlano = false;
 
     /** Manda un evento a la pantalla de Tadi (si la app esta abierta). */
     static void enviar(String fn, String json) {
@@ -96,6 +97,7 @@ public class MainActivity extends ComponentActivity {
 
     @Override
     protected void onPause() {
+        enPrimerPlano = false;
         js("window.__onPause && window.__onPause()");
         web.onPause();
         super.onPause();
@@ -104,6 +106,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        enPrimerPlano = true;
         activa = new WeakReference<>(this);
         web.onResume();
         js("window.__onResume && window.__onResume()");
@@ -270,6 +273,39 @@ public class MainActivity extends ComponentActivity {
                     startActivity(i);
                 } catch (Exception ignored) { }
             });
+        }
+
+        // ---------- version, saludo y clima ----------
+        @JavascriptInterface
+        public String version() { return BuildConfig.FLAVOR; }
+
+        @JavascriptInterface
+        public void ajustesSaludo(boolean on, boolean voz) {
+            Estado.prefs(MainActivity.this).edit().putBoolean("saludoOn", on).putBoolean("saludoVoz", voz).apply();
+        }
+
+        /** Pide datos del clima (solo a open-meteo.com, que es gratis y sin claves). Responde en __onHttp. */
+        @JavascriptInterface
+        public void httpGet(final String id, final String url) {
+            if (url == null || !url.matches("^https://[a-z0-9-]+\\.open-meteo\\.com/.*")) return;
+            new Thread(() -> {
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("id", id);
+                    java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                    con.setConnectTimeout(8000); con.setReadTimeout(8000);
+                    int code = con.getResponseCode();
+                    java.io.InputStream in = code < 400 ? con.getInputStream() : con.getErrorStream();
+                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[8192]; int n;
+                    while (in != null && (n = in.read(buf)) > 0 && b.size() < 200000) b.write(buf, 0, n);
+                    o.put("ok", code < 400);
+                    o.put("txt", b.toString("UTF-8"));
+                } catch (Exception ex) {
+                    try { o.put("ok", false); o.put("txt", ""); } catch (Exception ignored) { }
+                }
+                enviar("__onHttp", o.toString());
+            }).start();
         }
 
         // ---------- widget ----------

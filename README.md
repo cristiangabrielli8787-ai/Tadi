@@ -30,6 +30,16 @@ En la pestaña **📱 Teléfono**:
 - **Mensajes y música**: con el permiso de acceso a notificaciones, avisa quién te escribió y baila con lo que suena (Spotify, YouTube Music...), con controles de pausa y siguiente.
 - **Widget**: su carita en la pantalla de inicio, con botones para darle de comer y mimos.
 
+## Novedades de la versión 4
+
+- **Dos APK**: `Tadi.apk` (completa) y `Tadi-Lite.apk` (sin acceso a notificaciones, para que Play Protect no la bloquee). Las dos se instalan encima de la anterior sin borrar la mascota.
+- **Crece según cómo la cuidás**: bebé → joven (1 día bien cuidada) → adulta (3 días). La bebé se ve más chiquita.
+- **Logros nuevos** (14 en total) y **estrellas ⭐** que se ganan jugando, cuidándola, con las metas y los logros.
+- **Armario**: accesorios (gorritos, corona, galera, anteojos, lentes de sol, auriculares, moño, flor, bufanda, collar) y lugares (jardín, habitación, playa, nieve, arcoíris, espacio).
+- **Hora y clima**: de noche tiene sueño, a la mañana saluda, el cielo cambia con la hora y, si elegís tu ciudad, se ve el clima de afuera (lluvia con paraguas, nieve, calor, frío, tormenta). Usa open-meteo.com, gratis y sin claves.
+- **Estilos**: dibujo animado, ilustración o foto. En ilustración y foto la mascota respira, parpadea, se duerme, se pone contenta y lleva accesorios.
+- **Saludo al desbloquear** (versión completa): un mensajito corto como mucho cada 40 minutos.
+
 ## Qué hay en cada parte
 
 | Archivo | Qué hace |

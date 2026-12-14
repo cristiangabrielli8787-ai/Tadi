@@ -3,6 +3,8 @@
 const $ = id => document.getElementById(id);
 iniciarMascota();             // primero se carga Tadi, despues se arma la pantalla
 const esApp = () => !!(window.Android);
+const esLite = () => { try { return esApp() && Android.version && Android.version() === 'lite'; } catch (e) { return false; } };
+document.body.classList.toggle('lite', esLite());
 function toast(t, ms) {
   const d = document.createElement('div'); d.className = 'toast'; d.textContent = t;
   document.body.appendChild(d); setTimeout(() => d.remove(), ms || 2200);
@@ -80,7 +82,7 @@ function irTab(t) {
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
   $('main').scrollTop = 0;
   if (t === 'tel') uiTelefono();
-  if (t === 'jugar') pintarJugar();
+  if (t === 'jugar') { pintarJugar(); pintarArmario(); }
   if (t === 'avisos') pintarRecs();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => irTab(b.dataset.t));
@@ -126,6 +128,10 @@ function pintarCuidar() {
   }
   const dias = fl(P.edadMin / 1440), hs = fl((P.edadMin % 1440) / 60);
   $('info').innerHTML = `Edad: <b>${dias} d ${hs} h</b> · ${etapaNombre()} · Peso: <b>${P.peso.toFixed(1)} g</b><br>Afecto: <b>${Math.round(P.afecto)}</b> (${afe() > 0 ? 'cariñosa' : (afe() < 0 ? 'distante' : 'neutral')}) · Caquitas: <b>${P.cacas}</b>${P.enferma ? ' · <b style="color:#ff9a9a">Enferma (' + P.dosis + ' dosis)</b>' : ''}${regaloListo() ? ' · 🎁 <b>¡Hay regalo!</b>' : ''}`;
+  const prog = Math.round(creceProgreso() * 100);
+  $('crece').innerHTML = etapa >= 2 ? '🌳 <b>Ya es adulta</b> · bien cuidada ' + fl(P.crece / 1440) + ' días' :
+    (etapa === 0 ? '🍼 Bebé' : '🌱 Joven') + ' · creciendo hacia <b>' + (etapa === 0 ? 'Joven' : 'Adulta') + '</b>: ' + prog + '%' +
+    '<div class=creceBar><div style="width:' + prog + '%"></div></div><small>Crece mientras está bien cuidada (comida, felicidad, higiene y sana).</small>';
   $('bDormir').innerHTML = P.dormida ? '<i>☀️</i>Despertar' : '<i>😴</i>Dormir';
   $('bLuz').innerHTML = P.luzApagada ? '<i>💡</i>Prender' : '<i>🌙</i>Apagar luz';
 }
@@ -188,9 +194,12 @@ function uiMusica() {
 function uiAvisos() {
   $('listaAvisos').innerHTML = AVISOS.slice(0, 6).map(a => '<div class=av><b>' + esc_(a.titulo || a.app) + '</b> · ' + esc_(a.app) + '<small>' + esc_((a.texto || '').slice(0, 90)) + '</small></div>').join('');
 }
+function sincronizarSaludo() { try { if (esApp() && Android.ajustesSaludo) Android.ajustesSaludo(!!P.saludoOn, !!P.saludoVoz); } catch (e) { } }
+['saludoOn', 'saludoVoz'].forEach(k => { $(k).onchange = e => { P[k] = e.target.checked; guardar(); sincronizarSaludo(); }; });
 function uiTelefono() {
   const ok = esApp() && Android.notifHabilitado && Android.notifHabilitado();
-  $('cardPermiso').style.display = ok ? 'none' : 'block';
+  $('cardPermiso').style.display = ok || esLite() ? 'none' : 'block';
+  ['saludoOn', 'saludoVoz'].forEach(k => $(k).checked = !!P[k]);
   $('camOn').checked = !!P.camOn;
   ['notifOn', 'soloMensajes', 'leerNotif', 'leerTexto', 'bailarMusica'].forEach(k => $(k).checked = !!P[k]);
   if (ultFoto) uiFoto();
@@ -282,6 +291,13 @@ function aplicar(key) {
 const HORAS = Array.from({ length: 24 }, (_, i) => i + ':00');
 let s = seccion('🪪 Identidad', true);
 { const bE = document.createElement('button'); bE.className = 'bk'; bE.textContent = '🐾 Cambiar de mascota'; bE.onclick = abrirElegir; s.appendChild(bE); }
+{
+  const w = document.createElement('div');
+  w.innerHTML = '<label>Estilo de la mascota</label><select id=selEstilo>' + Object.keys(ESTILOS).map(k => `<option value="${k}">${ESTILOS[k]}</option>`).join('') + '</select>';
+  const el = w.querySelector('select'); el.value = P.estilo || 'dibujo';
+  el.onchange = () => cambiarEstilo(el.value);
+  s.appendChild(w);
+}
 campo(s, 'nombre', 'text', 'Nombre de la mascota', { max: 12 });
 campo(s, 'duenio', 'text', 'Tu nombre (para saludarte)', { max: 12 });
 campo(s, 'tipo', 'select', 'Personalidad', { lista: ['Dormilona', 'Glotona', 'Mimosa', 'Gruñona'] });
@@ -302,6 +318,22 @@ campo(s, 'parpadeo', 'select', 'Parpadeo', { lista: ['Lento', 'Normal', 'Rápido
 campo(s, 'guinoFreq', 'select', 'Guiños', { lista: ['Nunca', 'A veces', 'Seguido'] });
 campo(s, 'vida', 'select', 'Vida de los ojos (mira, se aburre, hace caras)', { lista: ['Quieta', 'Normal', 'Mucha'] });
 campo(s, 'fraseFreq', 'select', 'Cada cuánto dice frases', { lista: ['Nunca', 'A veces', 'Seguido'] });
+s = seccion('🌦️ Clima');
+{
+  const w = document.createElement('div');
+  w.innerHTML = `<div class=climaAhora id=climaAhora></div><label>Tu ciudad</label><div class=dos><input id=ciudad maxlength=40 placeholder="Ej: Rosario"><button class=bk id=buscarCiudad style="margin:0;flex:0 0 34%">Buscar</button></div>
+    <label class=sw><input type=checkbox id=climaOn> Que el clima de afuera se vea en Tadi (lluvia, sol, frío...)</label>
+    <label>Probar un clima</label><select id=climaForzar><option value="">Automático (el de verdad)</option><option value=sol>☀️ Sol</option><option value=nublado>☁️ Nublado</option><option value=lluvia>🌧️ Lluvia</option><option value=tormenta>⛈️ Tormenta</option><option value=nieve>❄️ Nieve</option><option value=calor>🥵 Calor</option><option value=frio>🥶 Frío</option><option value=niebla>🌫️ Niebla</option></select>
+    <div class=inf>Usa el pronóstico gratis de open-meteo.com: solo se manda la ciudad, nada tuyo. Además, de noche le da sueño, a la mañana te saluda y el cielo cambia con la hora.</div>`;
+  s.appendChild(w);
+  $('ciudad').value = P.ciudad || '';
+  $('buscarCiudad').onclick = () => { P.ciudad = $('ciudad').value.trim(); guardar(); buscarCiudad(P.ciudad); $('climaAhora').textContent = 'Buscando...'; };
+  $('ciudad').onkeydown = e => { if (e.key === 'Enter') $('buscarCiudad').click(); };
+  $('climaOn').checked = !!P.climaOn; $('climaOn').onchange = e => { P.climaOn = e.target.checked; guardar(); carasClave = ''; };
+  $('climaForzar').value = P.climaForzar || ''; $('climaForzar').onchange = e => { P.climaForzar = e.target.value; guardar(); carasClave = ''; };
+}
+function uiClima() { const e = $('climaAhora'); if (e) e.textContent = climaTexto(); }
+uiClima();
 s = seccion('🌙 Horario y dificultad');
 campo(s, 'horarioOn', 'check', 'Que duerma de noche');
 campo(s, 'dormirDesde', 'select', 'Se duerme a las', { lista: HORAS });
@@ -325,7 +357,16 @@ bN.onclick = () => { if (!confirm('Se borra todo y nace una mascota nueva. ¿Seg
 s.appendChild(bR); s.appendChild(bN);
 
 // ---------- elegir mascota ----------
+function cambiarEstilo(k) {
+  P.estilo = k; guardar(); carasClave = '';
+  if ($('selEstilo')) $('selEstilo').value = k;
+  precargarEstilo(k, () => { carasClave = ''; if ($('elegir').classList.contains('on')) abrirElegir(); });
+  pintarTodo();
+}
 function abrirElegir() {
+  $('estilos').innerHTML = Object.keys(ESTILOS).map(k => `<button data-k="${k}" class="${(P.estilo || 'dibujo') === k ? 'on' : ''}">${ESTILOS[k]}</button>`).join('');
+  $('estilos').querySelectorAll('button').forEach(b => b.onclick = () => cambiarEstilo(b.dataset.k));
+  if (P.estilo && P.estilo !== 'dibujo') precargarEstilo(P.estilo, () => { });
   const cont = $('especies'); cont.innerHTML = '';
   const ant = P.especie;
   for (const k of ESPECIE_ORDEN.concat(['ojos'])) {
@@ -341,7 +382,7 @@ function abrirElegir() {
       BUF.set(g);
     } else {
       P.especie = k; cc.setTransform(240 / CW, 0, 0, 180 / CH, 0, 0);
-      const ps = penFin; penFin = 0; dibujarAnimal(cc, 1e6, M_HAPPY, { sinExtras: true }); penFin = ps;
+      const ps = penFin, ea = escAnim; penFin = 0; escAnim = null; dibujarAnimal(cc, 1e6, M_HAPPY, { sinExtras: true }); penFin = ps; escAnim = ea;
     }
     b.appendChild(cvs);
     b.appendChild(document.createTextNode(k === 'ojos' ? '👀 Ojitos (original)' : ESPECIES[k].emoji + ' ' + ESPECIES[k].nombre));
@@ -384,6 +425,7 @@ function alVolver() {
   if (fuera > 120 && !P.dormida && !ovlActivo()) { escena(1, 3500); penBuf = ELIGE(11, P_EXTRANE); penFin = millis() + 3500; sndFeliz(); }
   leerNovedades();
   if (P.camOn && esApp()) ponerMirar(true);
+  if (P.climaOn && P.climaLat != null && Date.now() - CLIMA.pedido > 20 * 60000) pedirClima();
   guardar(); pintarTodo(); if (tabAct === 'tel') uiTelefono();
 }
 function alIrse() { if (!vivo) return; guardar(); actualizarWidget(true); programarNecesidad(); vivo = false; BTN.a = BTN.b = false; }
@@ -401,6 +443,9 @@ if (!P.especie) setTimeout(abrirElegir, 300);
 pintarTodo(); pintarRecs();
 if (esApp() && Android.pedirPermisos) setTimeout(() => Android.pedirPermisos(), 1500);
 sincronizarAvisos();
+sincronizarSaludo();
+if (P.estilo && P.estilo !== 'dibujo') precargarEstilo(P.estilo);
+if (P.climaOn && P.climaLat != null) setTimeout(pedirClima, 2500);
 leerNovedades();
 setTimeout(() => { actualizarWidget('caras'); if (P.camOn && esApp()) ponerMirar(true); }, 1200);
 requestAnimationFrame(bucle);

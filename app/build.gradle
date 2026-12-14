@@ -10,8 +10,8 @@ android {
         applicationId "com.tadi.mascota"
         minSdk 24
         targetSdk 35
-        versionCode 3
-        versionName "3.0"
+        versionCode 4
+        versionName "4.0"
     }
 
     // firma fija: asi cada APK nuevo se instala encima del anterior sin borrar a Tadi
@@ -22,6 +22,16 @@ android {
             keyAlias 'tadi'
             keyPassword 'tadi1234'
         }
+    }
+
+    buildFeatures { buildConfig true }
+
+    // dos versiones: la completa (avisos de mensajes y musica) y la Lite (sin acceso a notificaciones,
+    // asi Play Protect no la bloquea al instalarla)
+    flavorDimensions 'version'
+    productFlavors {
+        completa { dimension 'version' }
+        lite { dimension 'version'; versionNameSuffix '-lite' }
     }
 
     buildTypes {

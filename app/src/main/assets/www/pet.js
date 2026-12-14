@@ -33,6 +33,10 @@ const DEF = {
   ],
   avisoNec: true, chat: [], lastSave: 0,
   notifOn: true, soloMensajes: true, leerNotif: false, leerTexto: false, bailarMusica: true, camOn: false, fotos: 0, especie: '',
+  // crecimiento, estrellas, armario, clima y estilo
+  crece: -1, ultEnferma: 0, bailes: 0, vioLluvia: false, estrellas: 15, estHoy: { d: 0, n: 0 }, tengo: [],
+  acc: { cabeza: '', cara: '', adorno: '', cuello: '' }, fondo: '', estilo: 'dibujo',
+  ciudad: '', climaLat: null, climaLon: null, climaLugar: '', climaOn: true, climaForzar: '', saludoOn: true, saludoVoz: false,
 };
 let P = JSON.parse(JSON.stringify(DEF));
 function cargar() {
@@ -43,6 +47,9 @@ function cargar() {
   if (!Array.isArray(P.frases) || P.frases.length !== 10) P.frases = FRASES_DEF.slice();
   if (!Array.isArray(P.histHora) || P.histHora.length !== 24) P.histHora = new Array(24).fill(0);
   if (nueva) { P.tipo = random(4); P.lastSave = Date.now(); }
+  if (P.crece < 0) P.crece = P.edadMin;               // los que ya tenian mascota arrancan con lo que ya crecieron
+  if (!P.acc || typeof P.acc !== 'object') P.acc = { cabeza: '', cara: '', adorno: '', cuello: '' };
+  if (!Array.isArray(P.tengo)) P.tengo = [];
   if (P.iaProv === 'gemini' && !P.gKey) P.iaProv = 'tadi';   // los que no habian puesto clave pasan a la IA de Tadi
   return nueva;
 }
@@ -94,7 +101,12 @@ function calcularMults() {
 function limAfe() { if (P.afecto > 100) P.afecto = 100; if (P.afecto < -100) P.afecto = -100; }
 const afe = () => P.afecto >= 40 ? 1 : (P.afecto <= -40 ? -1 : 0);
 function etapaNombre() { return etapa === 0 ? 'Bebe' : (etapa === 1 ? 'Joven' : 'Adulta'); }
-function calcEtapa() { etapa = P.edadMin < 1440 ? 0 : (P.edadMin < 4320 ? 1 : 2); }
+// crece segun cuanto tiempo estuvo bien cuidada (no solo por la edad): 1 dia bien cuidada = joven, 3 dias = adulta
+const CRECE_JOVEN = 1440, CRECE_ADULTA = 4320;
+function etapaDe() { return P.crece < CRECE_JOVEN ? 0 : (P.crece < CRECE_ADULTA ? 1 : 2); }
+function calcEtapa() { etapa = etapaDe(); }
+function bienCuidada() { return P.comida >= 25 && P.animo >= 30 && !P.enferma && P.higiene >= 25; }
+function creceProgreso() { return etapa === 0 ? P.crece / CRECE_JOVEN : (etapa === 1 ? (P.crece - CRECE_JOVEN) / (CRECE_ADULTA - CRECE_JOVEN) : 1); }
 function regaloListo() { return P.edadMin - P.regaloMin >= (P.regaloMin === 0 ? 60 : 1440); }
 function tipoNombre() { return ['Dormilona', 'Glotona', 'Mimosa', 'Gruñona'][P.tipo] || 'Mimosa'; }
 function anim(m, ms) { animMood = m; animFin = millis() + ms; }
@@ -909,6 +921,7 @@ function metaSuma(k) {
   if (P.mDia[k] < 99) P.mDia[k]++;
   if (!P.metaOk && P.mDia[0] >= META_N[0] && P.mDia[1] >= META_N[1] && P.mDia[2] >= META_N[2]) {
     P.metaOk = true;
+    if (typeof ganarEstrellas === 'function') ganarEstrellas(10);
     P.afecto += 3; limAfe();
     P.animo = 100; P.atencion = c100(P.atencion + 20);
     for (let i = 0; i < 6; i++) spawnNota();
@@ -1096,14 +1109,18 @@ function puntosPor(n) {
   guardar();
 }
 // ---------- logros ----------
-const LOGNOM = ['Come', 'Mimos', 'Game', 'Limpi', 'Doc', 'Mate', 'Amor', 'Gran'];
-const LOGDESC = ['10 comidas', '50 caricias', '10 juegos', '10 limpiezas', '3 curas', '3 mates juntos', 'Afecto 80', 'Ya es adulta'];
-const LOGICO = ['🍎', '🤗', '🎮', '🧹', '💊', '🧉', '💖', '🌟'];
+const LOGNOM = ['Come', 'Mimos', 'Game', 'Limpi', 'Doc', 'Mate', 'Amor', 'Gran', 'Semana', 'Sana', 'Fotos', 'Baile', 'Moda', 'Lluvia'];
+const LOGDESC = ['10 comidas', '50 caricias', '10 juegos', '10 limpiezas', '3 curas', '3 mates juntos', 'Afecto 80', 'Ya es adulta',
+  '7 días de vida', '7 días sin enfermarse', '10 fotos', 'Bailó 10 veces', '3 accesorios', 'Vivió una lluvia'];
+const LOGICO = ['🍎', '🤗', '🎮', '🧹', '💊', '🧉', '💖', '🌟', '🎂', '💪', '📸', '💃', '🎀', '☔'];
 function chequearLogros() {
-  const c = [P.cnt[0] >= 10, P.cnt[1] >= 50, P.cnt[2] >= 10, P.cnt[3] >= 10, P.cnt[4] >= 3, P.cnt[5] >= 3, P.afecto >= 80, etapa >= 2];
-  for (let i = 0; i < 8; i++) {
+  const c = [P.cnt[0] >= 10, P.cnt[1] >= 50, P.cnt[2] >= 10, P.cnt[3] >= 10, P.cnt[4] >= 3, P.cnt[5] >= 3, P.afecto >= 80, etapa >= 2,
+    P.edadMin >= 10080, P.edadMin - (P.ultEnferma || 0) >= 10080, (P.fotos || 0) >= 10, (P.bailes || 0) >= 10,
+    (P.tengo || []).filter(k => typeof ACCESORIOS !== 'undefined' && ACCESORIOS[k]).length >= 3, !!P.vioLluvia];
+  for (let i = 0; i < LOGNOM.length; i++) {
     if (c[i] && !(P.logros & (1 << i))) {
       P.logros |= (1 << i);
+      if (typeof ganarEstrellas === 'function') ganarEstrellas(15);
       guardar(); sndFeliz();
       msg('Logro!', LOGDESC[i], 1600);
       luego(() => anim(M_HAPPY, 1500));
@@ -1142,13 +1159,16 @@ function actualizarStats(dt, silencio, now, dtEdad) {
     if (antes(now, tEscucha)) { P.atencion = c100(P.atencion + 3); P.animo = c100(P.animo + 0.2); P.afecto += 0.2 * mCar; limAfe(); }
   }
   // edad y evolucion
-  P.edadSeg += (dtEdad === undefined ? dt : dtEdad);
+  const dtReal = dtEdad === undefined ? dt : dtEdad;
+  P.edadSeg += dtReal;
   while (P.edadSeg >= 60) { P.edadSeg -= 60; P.edadMin++; }
-  const et = P.edadMin < 1440 ? 0 : (P.edadMin < 4320 ? 1 : 2);
-  if (et !== etapa) {
+  if (bienCuidada()) P.crece += dtReal / 60;
+  const et = etapaDe();
+  if (et > etapa) {
     etapa = et;
+    if (typeof ganarEstrellas === 'function') ganarEstrellas(20);
     if (!silencio) { guardar(); sndFeliz(); sndFeliz(); msg('Crecio!', etapaNombre(), 1800); luego(() => anim(M_HAPPY, 2000)); }
-  }
+  } else etapa = et;
   // caquitas
   if (P.tCaca !== 0 && now >= P.tCaca && !P.dormida) {
     if (P.cacas < 3) P.cacas++;
@@ -1165,7 +1185,7 @@ function actualizarStats(dt, silencio, now, dtEdad) {
   if (!P.enferma) {
     if (mal) P.malestar += 0.1 * dt; else if (P.malestar > 0) P.malestar -= 0.2 * dt;
     if (P.malestar < 0) P.malestar = 0;
-    if (P.malestar > 100) { P.enferma = true; P.malestar = 0; P.dosis = 1 + random(2); if (!silencio) sndHambre(); }
+    if (P.malestar > 100) { P.enferma = true; P.ultEnferma = P.edadMin; P.malestar = 0; P.dosis = 1 + random(2); if (!silencio) sndHambre(); }
   } else {
     P.animo = c100(P.animo - 0.08 * dt);
     P.energia = c100(P.energia - 0.03 * dt);
@@ -1433,6 +1453,7 @@ function pensar(now, m) {
   else if (P.enojo > 60) id = 4;
   else if (P.animo > 85) id = 3;
   else if (now - tInter > 600000) id = 5;
+  if (id === 0 && typeof climaFraseId === 'function' && random(2) === 0) id = climaFraseId();
   if (id === 0 && now - tInter > 120000 && random(2) === 0) { hablarSola(now, m); return; }
   if (!P.frases[id]) return;
   const v = eligeIdx(id, 1 + VAR_P[id].length);

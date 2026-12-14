@@ -251,9 +251,9 @@ function actualizarWidget(forzar) {
   const now = millis();
   if (!forzar && now - tWidget < 20000) return;
   tWidget = now;
-  const est = { nombre: P.nombre, comida: P.comida, energia: P.energia, animo: P.animo, atencion: P.atencion, enojo: P.enojo, higiene: P.higiene,
+  const est = { nombre: P.nombre, duenio: P.duenio, vozTono: P.vozTono, emoji: (typeof ESPECIES !== 'undefined' && ESPECIES[P.especie] ? ESPECIES[P.especie].emoji : '🐾'), comida: P.comida, energia: P.energia, animo: P.animo, atencion: P.atencion, enojo: P.enojo, higiene: P.higiene,
     enferma: P.enferma, dormida: P.dormida, mH, mA, mE, horarioOn: P.horarioOn, dormirDesde: P.dormirDesde, dormirHasta: P.dormirHasta, t: Date.now() };
-  const clave = [P.especie, P.ojoTipo, P.ojoTam, P.ojoSep, etapa, P.cacas, P.higiene < 30, P.enferma].join(',');
+  const clave = [P.especie, P.ojoTipo, P.ojoTam, P.ojoSep, etapa, P.cacas, P.higiene < 30, P.enferma, P.estilo, JSON.stringify(P.acc), P.fondo, typeof climaTipo === 'function' ? climaTipo() : '', typeof momentoDia === 'function' ? momentoDia(new Date().getHours()) : ''].join(',');
   let caras = '';
   if (clave !== carasClave || forzar === 'caras') { carasClave = clave; caras = JSON.stringify(P.especie && P.especie !== 'ojos' && typeof ESPECIES !== 'undefined' && ESPECIES[P.especie] ? exportarCarasAnimal() : exportarCaras()); }
   Android.widget(JSON.stringify(est), caras);

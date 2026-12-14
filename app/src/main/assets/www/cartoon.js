@@ -593,9 +593,16 @@ function dibujarAnimal(c0, now, m, op) {
   est.feliz = est.feliz || vOjo === 'feliz' || vOjo === 'contento';
   if (tinte) { const cc = capaDe(c0); c = cc.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cc.width, cc.height); c.setTransform(c0.getTransform()); }
   c.save();
+  if (typeof usaImagen === 'function' && usaImagen()) {      // estilo ilustracion o foto
+    pintarImagen(c, now, m, { vOjo, abierto, parpado, angulo, dx, dy, rot, estira, mejillas, tinte, brillo, pxv, triste: est.triste, guino: est.guino, esc: esc_, dorm });
+  } else {
   // cuerpo y cabeza
   const resp = 1 + Math.sin(now / 1900) * 0.012;
   c.save(); c.globalAlpha = 0.22; elip(c, 200 + dx * 0.5, 296, 130, 14, '#000'); c.restore();
+  if (typeof escalaEtapa === 'function') {                    // bebe mas chiquita; con gorro baja un poco para que entre
+    const eg = escalaEtapa(); c.translate(200, 318); c.scale(eg, eg); c.translate(-200, -318);
+    if (hayCabeza()) c.translate(0, 14);
+  }
   c.translate(CW / 2 + dx, CH / 2 + dy + 40); c.rotate(rot); c.scale(resp, resp * estira); c.translate(-CW / 2, -CH / 2 - 40);
   sp.atras(c, now, est);
   sp.cabeza(c, now, est);
@@ -620,6 +627,7 @@ function dibujarAnimal(c0, now, m, op) {
   if (sp.nariz) narizC(c, 200 + V.olf, sp.nariz.y - Math.abs(V.olf) * 0.4, sp.nariz.w, sp.nariz.h, sp.nariz.c);
   if (sp.boca) bocaC(c, 200, sp.boca, boca, sp, now, now < V.blep);
   sp.frente(c, now, est);
+  if (typeof accCartoon === 'function') accCartoon(c, now, m, sp, r);
   if (m === M_SURPRISED && !esc_) { c.fillStyle = '#ff4f4f'; c.font = 'bold 36px sans-serif'; c.textAlign = 'center'; c.fillText('!', 318, 70); c.fillText('!', 342, 86); }
   const by = sp.boca || 210;
   if (m === M_HUNGRY && fl(now / 900) % 2) elip(c, 216, by + 22 + (now % 900) / 60, 5, 8, '#9fe2ff', '#4a8ab0', 0, 2);
@@ -645,11 +653,13 @@ function dibujarAnimal(c0, now, m, op) {
       if (suenoTipo === 0) corazonC(c, 82, 64, 16, '#ff4f7b'); else if (suenoTipo === 1) { c.fillStyle = '#7a5cff'; c.font = 'bold 40px sans-serif'; c.fillText('♪', 82, 76); } else estrellaC(c, 82, 62, 20, '#ffd84a', now / 400);
     }
   }
+  }  // fin del dibujo animado
   c.restore();
   if (tinte) { c0.save(); c0.setTransform(1, 0, 0, 1, 0, 0); c0.drawImage(capaCanvas, 0, 0); c0.restore(); }
   c0.restore();
+  if (typeof climaFrente === 'function') climaFrente(c0, now);
   if (typeof escAnim !== 'undefined' && escAnim && !op.quieto) escAnimC(c0, now, sp);
-  if (!op.sinExtras) extrasC(c0, now, m);
+  if (!op.sinExtras) { extrasC(c0, now, m); if (typeof fxEstrellas === 'function') fxEstrellas(c0, now); }
 }
 function dibujarPixeles(c) {
   c.fillStyle = '#0b0a24'; c.fillRect(0, 0, CW, CH);

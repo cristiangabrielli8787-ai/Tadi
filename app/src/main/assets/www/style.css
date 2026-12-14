@@ -105,3 +105,26 @@ body.animal .bez{padding:6px;background:#1b1464}
 .esp{border:3px solid #9a7cf5;border-radius:18px;background:#2b2370;padding:6px;color:#fff;font-family:inherit;font-weight:bold;font-size:15px}
 .esp canvas{width:100%;aspect-ratio:4/3;border-radius:12px;display:block;margin-bottom:4px}
 .esp.on{border-color:#ffd84a;background:#4a3fb0}
+
+/* armario, estilos y crecimiento */
+.card h5{margin:12px 0 6px;color:#c9b8ff;font-size:14px}
+.est{float:right;color:#ffd84a}
+.armario{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.arm{border:2px dashed #4a3fb0;border-radius:14px;background:#241c6b;color:#c9b8ff;padding:7px 2px;font-family:inherit;text-align:center}
+.arm i{font-style:normal;font-size:26px;display:block}
+.arm b{display:block;font-size:11.5px;color:#fff;margin:2px 0}
+.arm small{font-size:11px;color:#ffd84a}
+.arm.mio{border-style:solid;border-color:#9a7cf5;background:#2b2370}
+.arm.mio small{color:#c9b8ff}
+.arm.on{border-color:#ffd84a;background:#4a3fb0}
+.arm.on small{color:#3ddc84;font-weight:bold}
+.estilos{display:flex;gap:6px;margin:10px 0 4px}
+.estilos button{flex:1;border:2px solid #9a7cf5;border-radius:12px;background:#2b2370;color:#fff;font-family:inherit;font-weight:bold;padding:8px 2px;font-size:13px}
+.estilos button.on{border-color:#ffd84a;background:#4a3fb0;color:#ffd84a}
+.creceBar{height:12px;border-radius:8px;background:#0e0b33;overflow:hidden;margin-top:4px}
+.creceBar div{height:100%;background:linear-gradient(90deg,#3ddc84,#ffd84a)}
+#crece{margin-top:8px;font-size:13px;color:#c9b8ff}
+.soloLite{display:none}
+body.lite .soloLite{display:block}
+body.lite .soloCompleta{display:none}
+.climaAhora{font-size:15px;margin:6px 0;color:#fff}

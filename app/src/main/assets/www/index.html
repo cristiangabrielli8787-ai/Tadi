@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="elegir" class="modal"><div class="modalIn"><h3>¿Qué mascota querés?</h3><div class="inf" style="text-align:center">Después la podés cambiar en Ajustes</div><div class="especies" id="especies"></div></div></div>
+<div id="elegir" class="modal"><div class="modalIn"><h3>¿Qué mascota querés?</h3><div class="estilos" id="estilos"></div><div class="inf" style="text-align:center">Después la podés cambiar en Ajustes</div><div class="especies" id="especies"></div></div></div>
 <div id="app">
   <div id="arriba">
     <header class="top">
@@ -37,7 +37,7 @@
   </div>
   <main id="main">
     <section class="tab on" id="t-cuidar">
-      <div class="card"><div id="barras"></div><div class="inf" id="info"></div></div>
+      <div class="card"><div id="barras"></div><div class="inf" id="info"></div><div id="crece"></div></div>
       <h4>Comida</h4><div class="grid" id="g-comida"></div>
       <h4>Cuidados</h4><div class="grid" id="g-cuidado"></div>
       <h4>Diversión</h4><div class="grid" id="g-diver"></div>
@@ -45,6 +45,11 @@
     <section class="tab" id="t-jugar">
       <div class="juegos" id="juegos"></div>
       <div class="card"><h4>🎯 Metas de hoy</h4><div id="metas"></div></div>
+      <div class="card"><h4>⭐ Armario <span class="est" id="estrellas"></span></h4>
+        <div class="inf">Ganá estrellas jugando, cuidándola, cumpliendo las metas y con logros. Tocá algo que ya tenés para ponérselo o sacárselo.</div>
+        <h5>Accesorios</h5><div class="armario" id="armAcc"></div>
+        <h5>Lugares</h5><div class="armario" id="armFon"></div>
+      </div>
       <div class="card"><h4>🏆 Logros</h4><div class="logros" id="logros"></div></div>
     </section>
     <section class="tab" id="t-tel">
@@ -67,17 +72,25 @@
         <div class="inf"><b>Si aparece gris o "Configuración restringida":</b> tocá el botón de abajo, después los <b>⋮</b> de arriba a la derecha → <b>"Permitir configuración restringida"</b>, y volvé a "Dar permiso".</div>
         <button class="bk" id="infoApp">Abrir info de la app</button>
       </div>
-      <div class="card"><h4>🎵 Música</h4>
+      <div class="card soloCompleta" id="cardMusica"><h4>🎵 Música</h4>
         <div id="musAhora" class="ahora">No suena nada</div>
         <div class="ctl"><button data-m="anterior">⏮</button><button data-m="playpausa">⏯</button><button data-m="siguiente">⏭</button></div>
         <label class="sw"><input type="checkbox" id="bailarMusica"> Que baile cuando suena música (Spotify, YouTube Music...)</label>
       </div>
-      <div class="card"><h4>💬 Mensajes</h4>
+      <div class="card soloCompleta" id="cardMensajes"><h4>💬 Mensajes</h4>
         <label class="sw"><input type="checkbox" id="notifOn"> Que me avise cuando me escriben</label>
         <label class="sw"><input type="checkbox" id="soloMensajes"> Solo mensajes (WhatsApp, Telegram, SMS...), no otras apps</label>
         <label class="sw"><input type="checkbox" id="leerNotif"> Decirlo en voz alta ("Te escribió Juan")</label>
         <label class="sw"><input type="checkbox" id="leerTexto"> Leer también lo que dice el mensaje</label>
         <div id="listaAvisos"></div>
+      </div>
+      <div class="card soloCompleta"><h4>👋 Saludo al desbloquear</h4>
+        <label class="sw"><input type="checkbox" id="saludoOn"> Que me diga algo cuando desbloqueo el celular</label>
+        <label class="sw"><input type="checkbox" id="saludoVoz"> Que lo diga en voz alta</label>
+        <div class="inf">Un mensajito cortito ("¡Buen día!", "Tengo hambre"...) como mucho cada 40 minutos. Necesita el acceso a notificaciones.</div>
+      </div>
+      <div class="card soloLite" id="cardLite"><h4>🪶 Tadi Lite</h4>
+        <div class="inf">Esta es la versión Lite: no lee notificaciones, así Play Protect no la bloquea. Por eso no avisa de mensajes, no ve la música que suena y no saluda al desbloquear. Todo lo demás funciona igual. Si querés esas cosas, instalá <b>Tadi.apk</b> (la completa) encima de esta.</div>
       </div>
       <div class="card"><h4>🧩 Widget</h4>
         <div class="inf">Para tener a Tadi en la pantalla de inicio: mantené apretado un lugar vacío de la pantalla de inicio → <b>Widgets</b> → buscá <b>Tadi</b> → arrastralo. Ahí ves su carita, cómo está, y podés darle de comer 🍔 o mimos 🤗 sin abrir la app.</div>
@@ -95,6 +108,7 @@
 <script src="pet.js"></script>
 <script src="cartoon.js"></script>
 <script src="telefono.js"></script>
+<script src="mundo.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

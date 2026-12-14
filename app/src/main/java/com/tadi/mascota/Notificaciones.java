@@ -3,6 +3,9 @@ package com.tadi.mascota;
 import android.app.Notification;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Build;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.media.MediaMetadata;
@@ -30,6 +33,7 @@ public class Notificaciones extends NotificationListenerService {
     private String ultClave = "";
     private long ultT = 0;
     private final Handler h = new Handler(Looper.getMainLooper());
+    private Saludo saludo;
 
     static final String[] MENSAJERIA = {
             "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "org.thoughtcrime.securesms",
@@ -54,6 +58,14 @@ public class Notificaciones extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         yo = this;
+        try {     // saludo al desbloquear el celular (solo se puede escuchar desde algo que esta siempre prendido)
+            if (saludo == null) {
+                saludo = new Saludo();
+                IntentFilter f = new IntentFilter(Intent.ACTION_USER_PRESENT);
+                if (Build.VERSION.SDK_INT >= 33) registerReceiver(saludo, f, Context.RECEIVER_EXPORTED);
+                else registerReceiver(saludo, f);
+            }
+        } catch (Exception ignored) { }
         try {
             msm = (MediaSessionManager) getSystemService(Context.MEDIA_SESSION_SERVICE);
             msm.addOnActiveSessionsChangedListener(this::refrescar, cn(), h);
@@ -64,6 +76,8 @@ public class Notificaciones extends NotificationListenerService {
     @Override
     public void onListenerDisconnected() {
         yo = null;
+        try { if (saludo != null) unregisterReceiver(saludo); } catch (Exception ignored) { }
+        saludo = null;
         for (MediaController c : ctrls) c.unregisterCallback(cb);
         ctrls.clear();
         actual = null;

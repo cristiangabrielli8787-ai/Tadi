@@ -25,16 +25,20 @@ jobs:
           gradle-version: '8.14.3'
 
       - name: Compilar
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleCompletaRelease assembleLiteRelease --no-daemon --stacktrace
 
       - name: Renombrar
-        run: cp app/build/outputs/apk/release/app-release.apk Tadi.apk
+        run: |
+          cp app/build/outputs/apk/completa/release/app-completa-release.apk Tadi.apk
+          cp app/build/outputs/apk/lite/release/app-lite-release.apk Tadi-Lite.apk
 
       - name: Subir el APK
         uses: actions/upload-artifact@v4
         with:
           name: Tadi-apk
-          path: Tadi.apk
+          path: |
+            Tadi.apk
+            Tadi-Lite.apk
 
       - name: Publicar en Releases (para bajarlo directo desde el celular)
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -42,6 +46,11 @@ jobs:
         with:
           tag_name: v${{ github.run_number }}
           name: Tadi v${{ github.run_number }}
-          body: Bajá Tadi.apk desde el celular e instalalo. Se instala encima de la versión anterior sin borrar a Tadi.
+          body: |
+            Tadi.apk = versión completa (avisos de mensajes, música y saludo al desbloquear).
+            Tadi-Lite.apk = sin acceso a notificaciones, para que Play Protect no la bloquee.
+            Las dos se instalan encima de la anterior sin borrar a tu mascota.
           make_latest: true
-          files: Tadi.apk
+          files: |
+            Tadi.apk
+            Tadi-Lite.apk
