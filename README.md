@@ -2,7 +2,7 @@
 
 Versión para Android de la mascota de ojos del ESP32 (`mascota_virtual_dht_vida.ino`):
 los mismos ojos, ánimos, comidas, mate, juegos, frases y vida propia, ahora en el celular,
-con charla por IA, voz y notificaciones.
+con voz, cámara, mensajes, música y widget.
 
 ## Cómo sacar el APK con GitHub (sin instalar nada)
 
@@ -21,16 +21,14 @@ Cada vez que cambies algo y hagas *commit*, se vuelve a compilar. Si querés que
 > sin borrar a Tadi. Si tu repositorio es público, cualquiera podría firmar con esa clave;
 > para una mascota no es grave, pero si preferís, dejalo privado.
 
-## La IA
+## Tadi y el teléfono
 
-En **Ajustes → Inteligencia artificial** pegá una clave gratis:
-- Google Gemini: aistudio.google.com/apikey
-- Groq: console.groq.com/keys
-
-Los modelos vienen como en tu código del ESP32 y se pueden cambiar ahí mismo. Con la clave puesta:
-- **Charlar**: le escribís o le hablás con el 🎤, y te contesta en voz alta.
-- Órdenes directas sin gastar IA: "comé una fruta", "bailá", "cantá", "andá a dormir", "bañate", "tomemos mate"...
-- **Cerebro IA** (opcional): cada 1 o 2 minutos la IA decide qué hace Tadi.
+En la pestaña **📱 Teléfono**:
+- **Hablale**: órdenes por voz ("sacame una foto", "poné música", "siguiente", "comé", "bailá"...). Sin IA, todo en el celular.
+- **Fotos**: selfie o cámara de atrás, con cuenta regresiva. Se guardan en la galería, carpeta *Tadi*.
+- **Que te mire**: con la cámara de adelante te sigue con los ojos y reacciona si sonreís (reconocimiento de caras sin internet).
+- **Mensajes y música**: con el permiso de acceso a notificaciones, avisa quién te escribió y baila con lo que suena (Spotify, YouTube Music...), con controles de pausa y siguiente.
+- **Widget**: su carita en la pantalla de inicio, con botones para darle de comer y mimos.
 
 ## Qué hay en cada parte
 
@@ -39,9 +37,12 @@ Los modelos vienen como en tu código del ESP32 y se pueden cambiar ahí mismo. 
 | `app/src/main/assets/www/pet.js` | Toda la lógica y el dibujo de los ojos, portados del .ino |
 | `app/src/main/assets/www/gfx.js` | La pantallita 128x64 (mismas funciones que Adafruit_GFX) |
 | `app/src/main/assets/www/sound.js` | Pitidos y canciones (el sintetizador), voz del celular |
-| `app/src/main/assets/www/ia.js` | Gemini / Groq, órdenes y cerebro |
+| `app/src/main/assets/www/telefono.js` | Voz, mensajes, música, cámara, fotos y widget |
 | `app/src/main/assets/www/ui.js` | Pantallas del celular |
 | `app/src/main/java/.../MainActivity.java` | La app Android: internet, voz, micrófono |
 | `app/src/main/java/.../Recordatorios.java` | Notificaciones aunque la app esté cerrada |
+| `app/src/main/java/.../Notificaciones.java` | Se entera de mensajes y música |
+| `app/src/main/java/.../Camara.java` | Cámara: caras y fotos |
+| `app/src/main/java/.../TadiWidget.java` | El widget |
 
 Para probar los cambios rápido sin compilar, abrí `app/src/main/assets/www/index.html` en Chrome de la compu.

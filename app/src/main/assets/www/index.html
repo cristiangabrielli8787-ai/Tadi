@@ -29,7 +29,7 @@
     <nav class="tabs" id="tabs">
       <button data-t="cuidar" class="on">🐾<span>Cuidar</span></button>
       <button data-t="jugar">🎮<span>Jugar</span></button>
-      <button data-t="charlar">💬<span>Charlar</span></button>
+      <button data-t="tel">📱<span>Teléfono</span></button>
       <button data-t="avisos">🔔<span>Avisos</span></button>
       <button data-t="ajustes">⚙️<span>Ajustes</span></button>
     </nav>
@@ -46,10 +46,41 @@
       <div class="card"><h4>🎯 Metas de hoy</h4><div id="metas"></div></div>
       <div class="card"><h4>🏆 Logros</h4><div class="logros" id="logros"></div></div>
     </section>
-    <section class="tab" id="t-charlar">
-      <div class="card aviso" id="sinClave">La charla con IA funciona en la app instalada. También podés usar tu propia clave de Gemini o Groq.<button class="bk" id="irAjustes">Configurar en Ajustes</button></div>
-      <div id="chat"></div>
-      <div class="enviar"><button id="mic" title="Hablar">🎤</button><input id="txt" placeholder="Escribile a Tadi..." maxlength="400" enterkeyhint="send"><button id="env">➤</button></div>
+    <section class="tab" id="t-tel">
+      <div class="card"><h4>🎤 Hablale</h4>
+        <button class="bk grande" id="mic">🎤 Tocá y decile algo</button>
+        <div class="inf" id="ultOrden">Probá: "sacame una foto", "poné música", "siguiente canción", "comé una fruta", "bailá", "andá a dormir", "¿quién me escribió?", "contame un chiste".</div>
+      </div>
+      <div class="card"><h4>📸 Fotos</h4>
+        <div class="dos"><button class="bk" id="fotoSelfie">🤳 Selfie</button><button class="bk" id="fotoAtras">📷 Cámara de atrás</button></div>
+        <div class="inf">Tadi cuenta 3, 2, 1 y saca la foto. Se guarda en tu galería, en la carpeta <b>Tadi</b>.</div>
+        <button class="bk" id="verFoto" style="display:none">🖼️ Ver la última foto</button>
+      </div>
+      <div class="card"><h4>👀 Que te mire</h4>
+        <label class="sw"><input type="checkbox" id="camOn"> Usar la cámara de adelante para verte</label>
+        <div class="inf">Te sigue con los ojos, te saluda cuando aparecés y se pone contenta si sonreís. Todo pasa en el celular: no se graba ni se manda nada. Solo funciona con la app abierta.</div>
+      </div>
+      <div class="card" id="cardPermiso"><h4>🔓 Permiso para mensajes y música</h4>
+        <div class="inf">Para enterarse de tus mensajes y de la música que suena, Tadi necesita el <b>acceso a notificaciones</b>.</div>
+        <button class="bk" id="darPermiso">Dar permiso</button>
+        <div class="inf"><b>Si aparece gris o "Configuración restringida":</b> tocá el botón de abajo, después los <b>⋮</b> de arriba a la derecha → <b>"Permitir configuración restringida"</b>, y volvé a "Dar permiso".</div>
+        <button class="bk" id="infoApp">Abrir info de la app</button>
+      </div>
+      <div class="card"><h4>🎵 Música</h4>
+        <div id="musAhora" class="ahora">No suena nada</div>
+        <div class="ctl"><button data-m="anterior">⏮</button><button data-m="playpausa">⏯</button><button data-m="siguiente">⏭</button></div>
+        <label class="sw"><input type="checkbox" id="bailarMusica"> Que baile cuando suena música (Spotify, YouTube Music...)</label>
+      </div>
+      <div class="card"><h4>💬 Mensajes</h4>
+        <label class="sw"><input type="checkbox" id="notifOn"> Que me avise cuando me escriben</label>
+        <label class="sw"><input type="checkbox" id="soloMensajes"> Solo mensajes (WhatsApp, Telegram, SMS...), no otras apps</label>
+        <label class="sw"><input type="checkbox" id="leerNotif"> Decirlo en voz alta ("Te escribió Juan")</label>
+        <label class="sw"><input type="checkbox" id="leerTexto"> Leer también lo que dice el mensaje</label>
+        <div id="listaAvisos"></div>
+      </div>
+      <div class="card"><h4>🧩 Widget</h4>
+        <div class="inf">Para tener a Tadi en la pantalla de inicio: mantené apretado un lugar vacío de la pantalla de inicio → <b>Widgets</b> → buscá <b>Tadi</b> → arrastralo. Ahí ves su carita, cómo está, y podés darle de comer 🍔 o mimos 🤗 sin abrir la app.</div>
+      </div>
     </section>
     <section class="tab" id="t-avisos">
       <div class="card"><h4>⏰ Recordatorios</h4><div class="inf">Tadi te avisa con una notificación todos los días a esa hora, aunque la app esté cerrada.</div><div id="recs"></div><button class="bk" id="addRec">+ Agregar recordatorio</button></div>
@@ -61,7 +92,7 @@
 <script src="gfx.js"></script>
 <script src="sound.js"></script>
 <script src="pet.js"></script>
-<script src="ia.js"></script>
+<script src="telefono.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

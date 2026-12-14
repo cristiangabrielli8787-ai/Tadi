@@ -63,7 +63,7 @@ function irTab(t) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 't-' + t));
   $('main').scrollTop = 0;
-  if (t === 'charlar') { pintarChat(); setTimeout(() => { const m = $('main'); m.scrollTop = m.scrollHeight; }, 30); }
+  if (t === 'tel') uiTelefono();
   if (t === 'jugar') pintarJugar();
   if (t === 'avisos') pintarRecs();
 }
@@ -99,6 +99,10 @@ gD.appendChild(boton('🎤', 'Cantar', 'b', () => { interaccion(); cantar(); }))
 gD.appendChild(boton('💃', 'Bailar', 'b', () => { interaccion(); bailar(); }));
 gD.appendChild(boton('✨', 'Truco', 'b', () => { interaccion(); truco(); }));
 gD.appendChild(boton('😂', 'Cosquillas', 'b', () => { interaccion(); cosquillas(); }));
+gD.appendChild(boton('📸', 'Selfie', 'g', () => sacarFoto(false)));
+gD.appendChild(boton('🎤', 'Hablarle', 'g', () => $('mic').click()));
+gD.appendChild(boton('🎵', 'Música ⏯', 'g', () => musica('playpausa')));
+gD.appendChild(boton('👀', 'Mirame', 'g', () => { ponerMirar(!P.camOn); toast(P.camOn ? 'Tadi te mira con la cámara 👀' : 'Cámara apagada'); }));
 function pintarCuidar() {
   for (const b of BARRAS) {
     const v = Math.round(P[b[0]]);
@@ -136,35 +140,13 @@ function pintarJugar() {
   $('logros').innerHTML = LOGNOM.map((n, i) => `<div class="lg${(P.logros & (1 << i)) ? ' ok' : ''}"><i>${LOGICO[i]}</i>${(P.logros & (1 << i)) ? n : LOGDESC[i]}</div>`).join('');
 }
 
-// ---------- Charlar ----------
-function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
-function pintarChat(pendiente) {
-  $('sinClave').style.display = iaLista() ? 'none' : 'block';
-  let h = P.chat.length ? '' : `<div class="msg t">¡Hola! Soy ${esc_(P.nombre)}. Escribime o tocá el 🎤 para hablarme. También podés pedirme cosas: "comé una fruta", "bailá", "andá a dormir"...</div>`;
-  h += P.chat.map(m => `<div class="msg ${m.r}${m.err ? ' err' : ''}">${esc_(m.x)}</div>`).join('');
-  if (pendiente) h += '<div class="msg t pen">Pensando...</div>';
-  $('chat').innerHTML = h;
-  const m = $('main'); m.scrollTop = m.scrollHeight;
-}
-async function enviarChat(t) {
-  t = (t || '').trim();
-  if (!t || charlando) return;
-  $('txt').value = '';
-  P.chat.push({ r: 'u', x: t }); pintarChat(true); P.chat.pop();
-  await charlar(t);
-  pintarChat();
-}
-$('env').onclick = () => { audioInit(); enviarChat($('txt').value); };
-$('txt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enviarChat($('txt').value); } });
-$('irAjustes').onclick = () => { irTab('ajustes'); setTimeout(() => { const d = $('secIA'); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth' }); } }, 50); };
-window.__onListen = function (t) {
-  $('mic').classList.remove('on');
-  if (t && t.trim()) enviarChat(t); else toast('No te escuché');
-};
+// ---------- Telefono ----------
+let escuchando = false;
+window.__onListen = function (t) { escuchando = false; $('mic').classList.remove('on'); escucharOrden(t); };
 $('mic').onclick = () => {
   audioInit();
   interaccion(); tEscucha = millis() + 6000;
-  if (esApp() && Android.listen) { $('mic').classList.add('on'); Android.listen(); return; }
+  if (esApp() && Android.listen) { escuchando = true; $('mic').classList.add('on'); Android.listen(); return; }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { toast('Este celular no tiene reconocimiento de voz'); return; }
   const r = new SR(); r.lang = 'es-AR';
@@ -172,6 +154,33 @@ $('mic').onclick = () => {
   r.onerror = () => window.__onListen('');
   $('mic').classList.add('on'); r.start();
 };
+function uiOrden(dicho, resp) { $('ultOrden').innerHTML = 'Dijiste: <b>"' + esc_(dicho) + '"</b>' + (resp ? ' → ' + esc_(resp) : ' → no entendió 😅'); }
+$('fotoSelfie').onclick = () => { audioInit(); sacarFoto(false); window.scrollTo(0, 0); $('main').scrollTop = 0; };
+$('fotoAtras').onclick = () => { audioInit(); sacarFoto(true); };
+$('verFoto').onclick = () => { if (ultFoto && esApp()) Android.verFoto(ultFoto); };
+function uiFoto() { $('verFoto').style.display = 'block'; }
+$('camOn').onchange = e => ponerMirar(e.target.checked);
+['notifOn', 'soloMensajes', 'leerNotif', 'leerTexto', 'bailarMusica'].forEach(k => { $(k).onchange = e => { P[k] = e.target.checked; guardar(); }; });
+$('darPermiso').onclick = () => { if (esApp()) Android.abrirPermisoNotif(); else toast('Esto funciona en la app instalada'); };
+$('infoApp').onclick = () => { if (esApp()) Android.abrirInfoApp(); };
+document.querySelectorAll('.ctl button').forEach(b => b.onclick = () => musica(b.dataset.m));
+function uiMusica() {
+  const d = $('musAhora');
+  if (!MUS.hay || !MUS.titulo) { d.textContent = 'No suena nada'; return; }
+  d.innerHTML = (MUS.sonando ? '▶️ ' : '⏸️ ') + '<b>' + esc_(MUS.titulo) + '</b><small>' + esc_(MUS.artista || '') + (MUS.app ? ' · ' + esc_(MUS.app) : '') + '</small>';
+}
+function uiAvisos() {
+  $('listaAvisos').innerHTML = AVISOS.slice(0, 6).map(a => '<div class=av><b>' + esc_(a.titulo || a.app) + '</b> · ' + esc_(a.app) + '<small>' + esc_((a.texto || '').slice(0, 90)) + '</small></div>').join('');
+}
+function uiTelefono() {
+  const ok = esApp() && Android.notifHabilitado && Android.notifHabilitado();
+  $('cardPermiso').style.display = ok ? 'none' : 'block';
+  $('camOn').checked = !!P.camOn;
+  ['notifOn', 'soloMensajes', 'leerNotif', 'leerTexto', 'bailarMusica'].forEach(k => $(k).checked = !!P[k]);
+  if (ultFoto) uiFoto();
+  uiMusica(); uiAvisos();
+}
+function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 // ---------- Avisos ----------
 function sincronizarAvisos() {
@@ -253,32 +262,19 @@ function aplicar(key) {
   if (key === 'nombre' && !P.nombre) P.nombre = 'Tadi';
   calcularMults(); guardar(); pintarTodo();
   if (key === 'nombre') sincronizarAvisos();
-  if (key === 'iaProv' || key === 'gKey' || key === 'qKey') pintarChat();
 }
 const HORAS = Array.from({ length: 24 }, (_, i) => i + ':00');
 let s = seccion('🪪 Identidad', true);
 campo(s, 'nombre', 'text', 'Nombre de la mascota', { max: 12 });
 campo(s, 'duenio', 'text', 'Tu nombre (para saludarte)', { max: 12 });
 campo(s, 'tipo', 'select', 'Personalidad', { lista: ['Dormilona', 'Glotona', 'Mimosa', 'Gruñona'] });
-s = seccion('🤖 Inteligencia artificial', false, 'secIA');
-const PROVS = ['tadi', 'gemini', 'groq'];
-campo(s, 'iaProv', 'select', 'Qué IA usa', { lista: ['La de Tadi (sin clave, incluida)', 'Google Gemini (con mi clave)', 'Groq (con mi clave)'], ayuda: 'La de Tadi funciona sola, con un límite de ' + LIMITE_DIA + ' mensajes por día. Si tenés tu propia clave, no tenés límite.' }).onchange = function () { P.iaProv = PROVS[+this.value]; aplicar('iaProv'); };
-s.querySelectorAll('select')[0].value = Math.max(0, PROVS.indexOf(P.iaProv));
-campo(s, 'gKey', 'pass', 'Clave de Google Gemini', { max: 100, ph: 'AIza...', ayuda: 'Gratis en <b>aistudio.google.com/apikey</b>' });
-campo(s, 'gMod', 'text', 'Modelo de Gemini', { max: 40 });
-campo(s, 'qKey', 'pass', 'Clave de Groq', { max: 100, ph: 'gsk_...', ayuda: 'Gratis en <b>console.groq.com/keys</b>' });
-campo(s, 'qMod', 'text', 'Modelo de Groq', { max: 48 });
-campo(s, 'cerebroOn', 'check', 'Cerebro IA: que la IA decida qué hace Tadi cada 1 o 2 minutos');
-const bP = document.createElement('button'); bP.className = 'bk'; bP.textContent = '🧪 Probar la IA';
-bP.onclick = async () => { bP.textContent = 'Probando...'; const r = await iaPreguntar(sistemaChat(), [{ r: 'u', x: 'Hola! Decime algo cortito.' }]); bP.textContent = '🧪 Probar la IA'; toast((r.ok ? '✅ ' : '❌ ') + r.text, 4000); };
-s.appendChild(bP);
 s = seccion('🔊 Sonido y voz');
 campo(s, 'sonidos', 'check', 'Pitidos y sonidos');
 campo(s, 'musicaOn', 'check', 'Música al cantar y bailar');
 campo(s, 'volPct', 'range', 'Volumen', { min: 0, max: 100, step: 5 });
 campo(s, 'voz', 'select', 'Voz de los pitidos', { lista: ['Normal', 'Aguda', 'Grave', 'Robot'] });
 campo(s, 'cancionSel', 'select', 'Canción para bailar', { lista: SONG_NOM });
-campo(s, 'hablar', 'check', 'Que hable en voz alta cuando le hablás');
+campo(s, 'hablar', 'check', 'Que hable en voz alta (respuestas y avisos)');
 campo(s, 'vozTono', 'range', 'Tono de la voz', { min: 0.6, max: 2, step: 0.1 });
 campo(s, 'hablaSola', 'check', 'Que diga en voz alta lo que piensa sola');
 s = seccion('👀 Ojos');
@@ -308,7 +304,7 @@ s = seccion('🗑️ Datos');
 const bR = document.createElement('button'); bR.className = 'rd'; bR.textContent = 'Reiniciar estadísticas';
 bR.onclick = () => { if (!confirm('¿Seguro?')) return; Object.assign(P, { comida: 70, energia: 80, animo: 70, atencion: 60, enojo: 0, afecto: 0, peso: 5, higiene: 100, disciplina: 0, enferma: false, cacas: 0 }); guardar(); pintarTodo(); };
 const bN = document.createElement('button'); bN.className = 'rd'; bN.textContent = 'Nueva mascota (borra todo)';
-bN.onclick = () => { if (!confirm('Se borra todo y nace una mascota nueva. ¿Seguro?')) return; const keep = { gKey: P.gKey, qKey: P.qKey, iaProv: P.iaProv, gMod: P.gMod, qMod: P.qMod }; localStorage.setItem('tadi', JSON.stringify(keep)); location.reload(); };
+bN.onclick = () => { if (!confirm('Se borra todo y nace una mascota nueva. ¿Seguro?')) return; localStorage.removeItem('tadi'); location.reload(); };
 s.appendChild(bR); s.appendChild(bN);
 
 // ---------- bucle ----------
@@ -331,9 +327,11 @@ function alVolver() {
   const fuera = ponerseAlDia();
   tStats = millis();
   if (fuera > 120 && !P.dormida && !ovlActivo()) { escena(1, 3500); penBuf = ELIGE(11, P_EXTRANE); penFin = millis() + 3500; sndFeliz(); }
-  guardar(); pintarTodo();
+  leerNovedades();
+  if (P.camOn && esApp()) ponerMirar(true);
+  guardar(); pintarTodo(); if (tabAct === 'tel') uiTelefono();
 }
-function alIrse() { if (!vivo) return; guardar(); programarNecesidad(); vivo = false; BTN.a = BTN.b = false; }
+function alIrse() { if (!vivo) return; guardar(); actualizarWidget(true); programarNecesidad(); vivo = false; BTN.a = BTN.b = false; }
 document.addEventListener('visibilitychange', () => { if (document.hidden) alIrse(); else alVolver(); });
 window.__onPause = alIrse;
 window.__onResume = alVolver;
@@ -345,4 +343,6 @@ window.__onBack = function () {
 pintarTodo(); pintarRecs();
 if (esApp() && Android.pedirPermisos) setTimeout(() => Android.pedirPermisos(), 1500);
 sincronizarAvisos();
+leerNovedades();
+setTimeout(() => { actualizarWidget('caras'); if (P.camOn && esApp()) ponerMirar(true); }, 1200);
 requestAnimationFrame(bucle);

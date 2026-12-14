@@ -32,6 +32,7 @@ const DEF = {
     { h: '23:00', t: 'A dormir!', on: false },
   ],
   avisoNec: true, chat: [], lastSave: 0,
+  notifOn: true, soloMensajes: true, leerNotif: false, leerTexto: false, bailarMusica: true, camOn: false, fotos: 0,
 };
 let P = JSON.parse(JSON.stringify(DEF));
 function cargar() {
@@ -1162,8 +1163,8 @@ function ponerseAlDia() {
 }
 function calcMood(now) {
   if (P.dormida) return M_SLEEPING;
-  if (baile) return M_DANCE;
   if (antes(now, animFin)) return animMood;
+  if (baile || (typeof bailandoMusica === 'function' && bailandoMusica())) return M_DANCE;
   if (P.enferma) return M_SICK;
   if (antes(now, tRuido)) return M_NOISE;
   if (P.enojo > 60) return M_ANGRY;
@@ -1976,7 +1977,7 @@ function paso() {
   sonidosPeriodicos(now, m); peculiaridad(now, m); guinosAzar(now, m); idleTick(now, m); vidaTick(now, m);
   horaTick(now); diaTick(now); recordatorios(now); alertaTick(now); disciplinaTick(now, m); pensar(now, m);
   if (typeof iaTick === 'function') iaTick(now);
-  if (typeof cerebroTick === 'function') cerebroTick(now, m);
+  if (typeof telefonoTick === 'function') telefonoTick(now);
   if (ovlTick()) return;
   dibujar(millis(), calcMood(millis()));
 }
