@@ -11,7 +11,21 @@ function toast(t, ms) {
 // ---------- pantallita ----------
 const cv = $('oled'), cx = cv.getContext('2d'), img = cx.createImageData(128, 64);
 const ON = [140, 235, 255], OFF = [4, 6, 18];
+const tele = $('tele'), tctx = tele.getContext('2d');
+function ajustarTele() {
+  const r = tele.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(200, Math.round(r.width * dpr)), h = Math.round(w * 0.75);
+  if (tele.width !== w || tele.height !== h) { tele.width = w; tele.height = h; }
+  tctx.setTransform(w / CW, 0, 0, h / CH, 0, 0);
+}
+window.addEventListener('resize', () => setTimeout(ajustarTele, 100));
+function esAnimal() { return !!P.especie && P.especie !== 'ojos' && !!ESPECIES[P.especie]; }
 function display() {
+  if (esAnimal()) {
+    if (tele.width < 10 || !tele.clientWidth) { ajustarTele(); }
+    if (dibMascota >= 0) dibujarAnimal(tctx, millis(), dibMascota); else dibujarPixeles(tctx);
+    return;
+  }
   const d = img.data;
   for (let i = 0, j = 0; i < 8192; i++, j += 4) {
     const c = BUF[i] ? ON : OFF;
@@ -29,11 +43,13 @@ function dibujarLeds() {
 }
 
 // ---------- toques en la pantalla ----------
-function relXY(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); const [x, y] = relXY(e); toqueInicio(x, y); });
-cv.addEventListener('pointermove', e => { const [x, y] = relXY(e); toqueMover(x, y); });
-cv.addEventListener('pointerup', () => toqueFin());
-cv.addEventListener('pointercancel', () => toqueFin());
+function relXY(el, e) { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; }
+for (const el of [cv, $('tele')]) {
+  el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); const [x, y] = relXY(el, e); toqueInicio(x, y); });
+  el.addEventListener('pointermove', e => { const [x, y] = relXY(el, e); toqueMover(x, y); });
+  el.addEventListener('pointerup', () => toqueFin());
+  el.addEventListener('pointercancel', () => toqueFin());
+}
 function botonFisico(el, cual) {
   const dn = e => { e.preventDefault(); el.classList.add('on'); botonCambio(cual, true); if (navigator.vibrate) navigator.vibrate(8); };
   const up = e => { e.preventDefault(); if (!el.classList.contains('on')) return; el.classList.remove('on'); botonCambio(cual, false); };
@@ -265,6 +281,7 @@ function aplicar(key) {
 }
 const HORAS = Array.from({ length: 24 }, (_, i) => i + ':00');
 let s = seccion('🪪 Identidad', true);
+{ const bE = document.createElement('button'); bE.className = 'bk'; bE.textContent = '🐾 Cambiar de mascota'; bE.onclick = abrirElegir; s.appendChild(bE); }
 campo(s, 'nombre', 'text', 'Nombre de la mascota', { max: 12 });
 campo(s, 'duenio', 'text', 'Tu nombre (para saludarte)', { max: 12 });
 campo(s, 'tipo', 'select', 'Personalidad', { lista: ['Dormilona', 'Glotona', 'Mimosa', 'Gruñona'] });
@@ -277,7 +294,7 @@ campo(s, 'cancionSel', 'select', 'Canción para bailar', { lista: SONG_NOM });
 campo(s, 'hablar', 'check', 'Que hable en voz alta (respuestas y avisos)');
 campo(s, 'vozTono', 'range', 'Tono de la voz', { min: 0.6, max: 2, step: 0.1 });
 campo(s, 'hablaSola', 'check', 'Que diga en voz alta lo que piensa sola');
-s = seccion('👀 Ojos');
+s = seccion('👀 Ojos (solo para Ojitos)');
 campo(s, 'ojoTipo', 'select', 'Estilo', { lista: ['Redondeados', 'Cuadrados', 'Circulares', 'Kawaii', 'Ovalados altos', 'Ovalados anchos', 'Con pestañas', 'Corazones', 'Robot', 'Cíclope', 'Estrellas'] });
 campo(s, 'ojoTam', 'select', 'Tamaño', { lista: ['Chicos', 'Medianos', 'Grandes'] });
 campo(s, 'ojoSep', 'select', 'Separación', { lista: ['Cerca', 'Normal', 'Lejos'] });
@@ -306,6 +323,44 @@ bR.onclick = () => { if (!confirm('¿Seguro?')) return; Object.assign(P, { comid
 const bN = document.createElement('button'); bN.className = 'rd'; bN.textContent = 'Nueva mascota (borra todo)';
 bN.onclick = () => { if (!confirm('Se borra todo y nace una mascota nueva. ¿Seguro?')) return; localStorage.removeItem('tadi'); location.reload(); };
 s.appendChild(bR); s.appendChild(bN);
+
+// ---------- elegir mascota ----------
+function abrirElegir() {
+  const cont = $('especies'); cont.innerHTML = '';
+  const ant = P.especie;
+  for (const k of ESPECIE_ORDEN.concat(['ojos'])) {
+    const b = document.createElement('button'); b.className = 'esp' + (k === ant ? ' on' : '');
+    const cvs = document.createElement('canvas'); cvs.width = 240; cvs.height = 180;
+    const cc = cvs.getContext('2d');
+    if (k === 'ojos') {
+      P.especie = 'ojos'; const g = BUF.slice(); dibujar(1e6, M_NORMAL);
+      const id = cc.createImageData(128, 64);
+      for (let i = 0; i < 8192; i++) { const on = BUF[i]; id.data[i * 4] = on ? 140 : 4; id.data[i * 4 + 1] = on ? 235 : 6; id.data[i * 4 + 2] = on ? 255 : 18; id.data[i * 4 + 3] = 255; }
+      const tmp = document.createElement('canvas'); tmp.width = 128; tmp.height = 64; tmp.getContext('2d').putImageData(id, 0, 0);
+      cc.fillStyle = '#04060f'; cc.fillRect(0, 0, 240, 180); cc.imageSmoothingEnabled = false; cc.drawImage(tmp, 0, 30, 240, 120);
+      BUF.set(g);
+    } else {
+      P.especie = k; cc.setTransform(240 / CW, 0, 0, 180 / CH, 0, 0);
+      const ps = penFin; penFin = 0; dibujarAnimal(cc, 1e6, M_HAPPY, { sinExtras: true }); penFin = ps;
+    }
+    b.appendChild(cvs);
+    b.appendChild(document.createTextNode(k === 'ojos' ? '👀 Ojitos (original)' : ESPECIES[k].emoji + ' ' + ESPECIES[k].nombre));
+    b.onclick = () => { audioInit(); elegirEspecie(k); };
+    cont.appendChild(b);
+  }
+  P.especie = ant;
+  $('elegir').classList.add('on');
+}
+function elegirEspecie(k) {
+  P.especie = k; guardar();
+  $('elegir').classList.remove('on');
+  document.body.classList.toggle('animal', esAnimal());
+  setTimeout(ajustarTele, 30);
+  carasClave = ''; actualizarWidget('caras');
+  sndFeliz(); anim(M_HAPPY, 2000); escena(1, 2500);
+  decir(k === 'ojos' ? 'Hola!' : 'Soy tu ' + ESPECIES[k].nombre.toLowerCase() + '!', 3000);
+  pintarTodo();
+}
 
 // ---------- bucle ----------
 function pintarTodo() { pintarCabecera(); if (tabAct === 'cuidar') pintarCuidar(); if (tabAct === 'jugar') pintarJugar(); }
@@ -340,6 +395,9 @@ window.__onBack = function () {
   if (tabAct !== 'cuidar') { irTab('cuidar'); return true; }
   return false;
 };
+document.body.classList.toggle('animal', esAnimal());
+setTimeout(ajustarTele, 50);
+if (!P.especie) setTimeout(abrirElegir, 300);
 pintarTodo(); pintarRecs();
 if (esApp() && Android.pedirPermisos) setTimeout(() => Android.pedirPermisos(), 1500);
 sincronizarAvisos();

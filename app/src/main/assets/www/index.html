@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="elegir" class="modal"><div class="modalIn"><h3>¿Qué mascota querés?</h3><div class="inf" style="text-align:center">Después la podés cambiar en Ajustes</div><div class="especies" id="especies"></div></div></div>
 <div id="app">
   <div id="arriba">
     <header class="top">
@@ -16,7 +17,7 @@
     </header>
     <section class="dev">
       <div class="cuerpo" id="cuerpo">
-        <div class="bez"><canvas id="oled" width="128" height="64"></canvas></div>
+        <div class="bez"><canvas id="oled" width="128" height="64"></canvas><canvas id="tele"></canvas></div>
         <div class="fila">
           <button class="ab" id="ba">A</button>
           <div class="leds"><i id="lr"></i><i id="ly"></i><i id="lg"></i></div>
@@ -92,6 +93,7 @@
 <script src="gfx.js"></script>
 <script src="sound.js"></script>
 <script src="pet.js"></script>
+<script src="cartoon.js"></script>
 <script src="telefono.js"></script>
 <script src="ui.js"></script>
 </body>

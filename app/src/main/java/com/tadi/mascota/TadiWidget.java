@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.util.Base64;
 import android.widget.RemoteViews;
 
@@ -95,6 +96,10 @@ public class TadiWidget extends AppWidgetProvider {
     static double clamp(double v) { return v < 0 ? 0 : (v > 100 ? 100 : v); }
 
     static Bitmap cara(String b64) {
+        if (b64.startsWith("png:")) {             // mascota en caricatura: imagen a color
+            byte[] png = Base64.decode(b64.substring(4), Base64.DEFAULT);
+            return BitmapFactory.decodeByteArray(png, 0, png.length);
+        }
         byte[] d = Base64.decode(b64, Base64.DEFAULT);
         int[] px = new int[128 * 64];
         for (int y = 0; y < 64; y++)

@@ -198,6 +198,27 @@ function empacar() {
   let s = ''; for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
   return btoa(s);
 }
+function exportarCarasAnimal() {
+  const cvs = document.createElement('canvas'); cvs.width = 240; cvs.height = 180;
+  const cc = cvs.getContext('2d');
+  const g = { idleAct, escId, gzX, gzY, sacX, sacY, miraS, pulso, penFin, hablando, alertaOn, winkFin, cv: comidaVis };
+  idleAct = 0; escId = 0; gzX = gzY = sacX = sacY = 0; penFin = 0; hablando = false; alertaOn = false; winkFin = 0; comidaVis = null;
+  const dorm = P.dormida, luzA = P.luzApagada; P.luzApagada = false;
+  const C = {};
+  const foto = (nom, m, op, now) => {
+    P.dormida = m === M_SLEEPING;
+    cc.setTransform(1, 0, 0, 1, 0, 0); cc.clearRect(0, 0, 240, 180); cc.setTransform(240 / CW, 0, 0, 180 / CH, 0, 0);
+    dibujarAnimal(cc, now || 1e6, m, Object.assign({ sinExtras: true, parpadeo: false, quieto: true, mira: 0 }, op || {}));
+    C[nom] = 'png:' + cvs.toDataURL('image/png').split(',')[1];
+  };
+  foto('normal', M_NORMAL); foto('izq', M_NORMAL, { mira: -1 }); foto('der', M_NORMAL, { mira: 1 }); foto('parpadeo', M_NORMAL, { parpadeo: true });
+  foto('feliz', M_HAPPY); foto('hambre', M_HUNGRY); foto('sueno', M_SLEEPY); foto('durmiendo', M_SLEEPING);
+  foto('enojada', M_ANGRY); foto('enferma', M_SICK); foto('atencion', M_ATTENTION); foto('sorpresa', M_SURPRISED);
+  pulso = 1; foto('baile1', M_DANCE, {}, 1e6); pulso = 0; foto('baile2', M_DANCE, {}, 1e6 + 800);
+  P.dormida = dorm; P.luzApagada = luzA;
+  idleAct = g.idleAct; escId = g.escId; gzX = g.gzX; gzY = g.gzY; sacX = g.sacX; sacY = g.sacY; miraS = g.miraS; pulso = g.pulso; penFin = g.penFin; hablando = g.hablando; alertaOn = g.alertaOn; winkFin = g.winkFin; comidaVis = g.cv;
+  return C;
+}
 function exportarCaras() {
   const g = { BUF: BUF.slice(), escId, idleAct, penFin, penBuf, gzX, gzY, sacX, sacY, gzAmt, miraS, miraT, hablando, alertaOn, transFin, winkFin, pulso, suenoFin, mAntDib };
   const nOn = notas.map(n => n.on);
@@ -230,9 +251,9 @@ function actualizarWidget(forzar) {
   tWidget = now;
   const est = { nombre: P.nombre, comida: P.comida, energia: P.energia, animo: P.animo, atencion: P.atencion, enojo: P.enojo, higiene: P.higiene,
     enferma: P.enferma, dormida: P.dormida, mH, mA, mE, horarioOn: P.horarioOn, dormirDesde: P.dormirDesde, dormirHasta: P.dormirHasta, t: Date.now() };
-  const clave = [P.ojoTipo, P.ojoTam, P.ojoSep, etapa, P.cacas, P.higiene < 30, P.enferma].join(',');
+  const clave = [P.especie, P.ojoTipo, P.ojoTam, P.ojoSep, etapa, P.cacas, P.higiene < 30, P.enferma].join(',');
   let caras = '';
-  if (clave !== carasClave || forzar === 'caras') { carasClave = clave; caras = JSON.stringify(exportarCaras()); }
+  if (clave !== carasClave || forzar === 'caras') { carasClave = clave; caras = JSON.stringify(P.especie && P.especie !== 'ojos' && typeof ESPECIES !== 'undefined' && ESPECIES[P.especie] ? exportarCarasAnimal() : exportarCaras()); }
   Android.widget(JSON.stringify(est), caras);
 }
 // lo que paso mientras la app estaba cerrada (botones del widget, mensajes, musica)

@@ -93,3 +93,15 @@ a{color:#8fe9ff}
 .ctl button{flex:1;height:46px;border-radius:14px;border:0;font-size:22px;background:#4a3fb0;color:#fff}
 .av{padding:8px 0;border-top:1px solid #3a2f8f;font-size:13.5px}
 .av b{color:#ffd84a}.av small{color:#b9a8ff;display:block}
+#tele{display:none;width:100%;aspect-ratio:4/3;border-radius:6px;touch-action:none;max-height:38vh;object-fit:contain}
+body.animal #oled{display:none}
+body.animal #tele{display:block;margin:0 auto;width:auto;height:min(38vh,calc((min(100vw,520px) - 64px) * .75))}
+body.animal .bez{padding:6px;background:#1b1464}
+.modal{display:none;position:fixed;inset:0;background:#0b0830;z-index:20;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 16px) 14px 30px}
+.modal.on{display:block}
+.modalIn{max-width:520px;margin:0 auto}
+.modal h3{text-align:center;color:#ffd84a;font-size:24px;margin:6px 0}
+.especies{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.esp{border:3px solid #9a7cf5;border-radius:18px;background:#2b2370;padding:6px;color:#fff;font-family:inherit;font-weight:bold;font-size:15px}
+.esp canvas{width:100%;aspect-ratio:4/3;border-radius:12px;display:block;margin-bottom:4px}
+.esp.on{border-color:#ffd84a;background:#4a3fb0}

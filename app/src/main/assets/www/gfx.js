@@ -3,7 +3,8 @@
 const W = 128, H = 64, C_B = 0, C_W = 1, C_I = 2;
 const BUF = new Uint8Array(W * H);
 
-function clearDisplay() { BUF.fill(0); }
+let dibMascota = -1;          // >= 0: el cuadro actual es la mascota (en modo caricatura se dibuja a color)
+function clearDisplay() { BUF.fill(0); dibMascota = -1; }
 function px(x, y, c) {
   x |= 0; y |= 0;
   if (x < 0 || y < 0 || x >= W || y >= H) return;

@@ -32,7 +32,7 @@ const DEF = {
     { h: '23:00', t: 'A dormir!', on: false },
   ],
   avisoNec: true, chat: [], lastSave: 0,
-  notifOn: true, soloMensajes: true, leerNotif: false, leerTexto: false, bailarMusica: true, camOn: false, fotos: 0,
+  notifOn: true, soloMensajes: true, leerNotif: false, leerTexto: false, bailarMusica: true, camOn: false, fotos: 0, especie: '',
 };
 let P = JSON.parse(JSON.stringify(DEF));
 function cargar() {
@@ -462,6 +462,7 @@ function dibujar(now, m) {
   if (m !== mAntDib) { if (m !== M_SLEEPING && mAntDib !== M_SLEEPING) transFin = now + 240; mAntDib = m; }
   if (m === M_NORMAL) vidaMirada(now);
   clearDisplay();
+  dibMascota = m;
   if (m === M_SLEEPING && P.luzApagada) {
     const yo = (fl(now / 700) % 3) * 3;
     setTextColor(C_W); setTextSize(1);
@@ -660,12 +661,14 @@ function comidaGrande(i, cx, cy) {
       fillCircle(cx - 12, cy, 5, C_W); fillRect(cx - 16, cy - 10, 4, 4, C_W);
   }
 }
+let comidaVis = null;
 function* animComerG(i, asco) {
   sndComer();
   const t0 = millis();
   const bocX = [12, -12, 8, -8, 0], bocY = [-4, 3, 6, -6, 0], bocR = [6, 6, 7, 7, 14];
   while (millis() - t0 < 2600) {
     const n = millis(), f = (n - t0) / 2600;
+    if (P.especie && P.especie !== 'ojos') { comidaVis = { i, f }; dibujar(n, asco ? M_NOISE : M_EATING); yield; continue; }
     clearDisplay();
     const bo = (fl(n / 170) % 2) === 0;
     if (asco) { fillRoundRect(16, 14, 30, 4, 2, C_W); fillRoundRect(82, 14, 30, 4, 2, C_W); }
@@ -677,7 +680,7 @@ function* animComerG(i, asco) {
     if (f > 0.9) fillCircle(64, 44, 22, C_B);
     for (let k = 0; k < 4; k++) drawPixel(50 + (fl(n / 40) + k * 23) % 30, 56 - (fl(n / 70) + k * 5) % 6, C_W);
     yield;
-  }
+  }  comidaVis = null;
 }
 function* animEscobaG(cuantas) {
   const nn = cuantas > 8 ? 8 : cuantas;
@@ -1972,12 +1975,13 @@ function paso() {
   const m = calcMood(now);
   servoTick(now, m);
   balbTick(now);
-  if (ovlTick()) return;
+  if (ovlTick()) return true;
   semaforoEstado(m, now);
   sonidosPeriodicos(now, m); peculiaridad(now, m); guinosAzar(now, m); idleTick(now, m); vidaTick(now, m);
   horaTick(now); diaTick(now); recordatorios(now); alertaTick(now); disciplinaTick(now, m); pensar(now, m);
   if (typeof iaTick === 'function') iaTick(now);
   if (typeof telefonoTick === 'function') telefonoTick(now);
-  if (ovlTick()) return;
+  if (ovlTick()) return true;
   dibujar(millis(), calcMood(millis()));
+  return false;
 }
