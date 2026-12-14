@@ -176,16 +176,18 @@ function* fotoG(trasera) {
   fotoLista = false;
   Android.prepararFoto(!!trasera);
   yield* msgG(trasera ? 'Foto!' : 'Selfie!', trasera ? 'apunta con la camara' : 'mira el celu', 1000);
+  const ani = esAni();
   for (const n of ['3', '2', '1']) {
     tono(1200, 80);
-    yield* esperaG(750, () => { clearDisplay(); textoCentro(n, 10, 5); });
+    yield* esperaG(750, () => { if (ani) aniFrame('cuenta', { n }, M_HAPPY); else { clearDisplay(); textoCentro(n, 10, 5); } });
   }
   const t0 = millis();
-  while (!fotoLista && millis() - t0 < 3000) { clearDisplay(); textoCentro('...', 24, 2); yield; }
+  while (!fotoLista && millis() - t0 < 3000) { if (ani) aniFrame('cuenta', { n: '...' }, M_HAPPY); else { clearDisplay(); textoCentro('...', 24, 2); } yield; }
   tono(2200, 60); tono(1600, 120);
   Android.sacarFoto();
-  yield* esperaG(250, () => fillRect(0, 0, 128, 64, C_W));   // flash
-  yield* esperaG(400, () => { clearDisplay(); arco(40, 30); arco(88, 30); });
+  yield* esperaG(250, () => { if (ani) aniFrame('flash', {}, M_HAPPY); else fillRect(0, 0, 128, 64, C_W); });   // flash
+  yield* esperaG(400, () => { if (ani) aniFrame('', {}, M_HAPPY); else { clearDisplay(); arco(40, 30); arco(88, 30); } });
+  escAnim = null;
 }
 function sacarFoto(trasera) {
   conCamara(() => { cancelarTodo(); interaccion(); pushOvl(fotoG(trasera), { tapB: true }); });
@@ -202,7 +204,7 @@ function exportarCarasAnimal() {
   const cvs = document.createElement('canvas'); cvs.width = 600; cvs.height = 450;
   const cc = cvs.getContext('2d');
   const g = { idleAct, escId, gzX, gzY, sacX, sacY, miraS, pulso, penFin, hablando, alertaOn, winkFin, cv: comidaVis };
-  idleAct = 0; escId = 0; gzX = gzY = sacX = sacY = 0; penFin = 0; hablando = false; alertaOn = false; winkFin = 0; comidaVis = null;
+  idleAct = 0; escId = 0; gzX = gzY = sacX = sacY = 0; penFin = 0; hablando = false; alertaOn = false; winkFin = 0; comidaVis = null; const ea = escAnim; escAnim = null;
   const dorm = P.dormida, luzA = P.luzApagada; P.luzApagada = false;
   const C = {};
   const foto = (nom, m, op, now) => {
@@ -216,7 +218,7 @@ function exportarCarasAnimal() {
   foto('enojada', M_ANGRY); foto('enferma', M_SICK); foto('atencion', M_ATTENTION); foto('sorpresa', M_SURPRISED);
   pulso = 1; foto('baile1', M_DANCE, {}, 1e6); pulso = 0; foto('baile2', M_DANCE, {}, 1e6 + 800);
   P.dormida = dorm; P.luzApagada = luzA;
-  idleAct = g.idleAct; escId = g.escId; gzX = g.gzX; gzY = g.gzY; sacX = g.sacX; sacY = g.sacY; miraS = g.miraS; pulso = g.pulso; penFin = g.penFin; hablando = g.hablando; alertaOn = g.alertaOn; winkFin = g.winkFin; comidaVis = g.cv;
+  idleAct = g.idleAct; escId = g.escId; gzX = g.gzX; gzY = g.gzY; sacX = g.sacX; sacY = g.sacY; miraS = g.miraS; pulso = g.pulso; penFin = g.penFin; hablando = g.hablando; alertaOn = g.alertaOn; winkFin = g.winkFin; comidaVis = g.cv; escAnim = ea;
   return C;
 }
 function exportarCaras() {

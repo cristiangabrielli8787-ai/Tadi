@@ -626,10 +626,14 @@ function ovlTick() {
   }
   return false;
 }
-function cancelarTodo() { ovl = null; ovlQ.length = 0; pararCancion(); baile = false; luz(0, 0, 0); BTN.a = BTN.b = false; }
+function cancelarTodo() { escAnim = null; comidaVis = null; ovl = null; ovlQ.length = 0; pararCancion(); baile = false; luz(0, 0, 0); BTN.a = BTN.b = false; }
 function* esperaG(ms, dib) { const t0 = millis(); while (millis() - t0 < ms) { if (dib) dib(); yield; } }
 function* msgG(a, b, ms) {
   const t0 = millis();
+  if (esAni()) {                 // cartel arriba de la mascota
+    while (millis() - t0 < ms) { const n = millis(); aniFrame('msg', { a, b }, antes(n, animFin) ? animMood : (P.dormida ? M_SLEEPING : M_NORMAL)); yield; }
+    escAnim = null; return;
+  }
   while (millis() - t0 < ms) {
     clearDisplay(); setTextColor(C_W);
     textoCentro(a, 18, textLen(a) <= 10 ? 2 : 1);
@@ -685,6 +689,7 @@ function* animComerG(i, asco) {
 function* animEscobaG(cuantas) {
   const nn = cuantas > 8 ? 8 : cuantas;
   const t0 = millis();
+  if (esAni()) { while (millis() - t0 < 2400) { aniFrame('escoba', { f: (millis() - t0) / 2400, n: nn }); yield; } escAnim = null; return; }
   while (millis() - t0 < 2400) {
     const n = millis(), f = (n - t0) / 2400;
     const bx = -14 + ((f * 160) | 0);
@@ -706,6 +711,7 @@ function* animEscobaG(cuantas) {
 }
 function* animBanioG() {
   const t0 = millis();
+  if (esAni()) { while (millis() - t0 < 3200) { aniFrame('banio', { f: (millis() - t0) / 3200 }, P.tipo === T_GRUNONA && millis() - t0 < 1500 ? M_ANGRY : M_HAPPY); yield; } escAnim = null; return; }
   while (millis() - t0 < 3000) {
     const t = millis() - t0;
     clearDisplay();
@@ -744,6 +750,16 @@ function mateOjos(feliz, mx, now) {
   pupila(32 + 5 * mx, 22, 5); pupila(96 + 5 * mx, 22, 5);
 }
 function mateToque() { const r = tapFlag || bB(); tapFlag = false; if (bB()) BTN.b = false; return r; }
+// en modo mascota (caricatura) las animaciones dibujan a la mascota elegida con un "decorado"
+let escAnim = null;
+function esAni() { return !!P.especie && P.especie !== 'ojos'; }
+function aniFrame(tipo, datos, mood) { escAnim = Object.assign({ tipo }, datos || {}); dibujar(millis(), mood === undefined ? M_HAPPY : mood); }
+function mateAni(feliz, mx, cx, nivel, sorbo, texto) {
+  if (!esAni()) return false;
+  if (mx) { gzTX = mx * 9; gzTY = 2; gzFin = millis() + 300; }
+  aniFrame('mate', { fx: cx === null ? null : cx / 128, nivel, sorbo, texto }, feliz ? M_HAPPY : M_NORMAL);
+  return true;
+}
 function* tomarMateG() {
   tapFlag = false;
   yield* msgG('Mate!', 'Cebando...', 800);
@@ -751,7 +767,7 @@ function* tomarMateG() {
   for (let ronda = 0; ronda < 3; ronda++) {
     while (nivel > 6) {                                     // ella toma
       const tEsp = millis() + 700 + random(0, 600);
-      while (millis() < tEsp) { const n = millis(); clearDisplay(); mateOjos(false, 0, n); mateDibujar(64, 40, nivel, false, n); yield; }
+      while (millis() < tEsp) { const n = millis(); if (!mateAni(false, 0, 64, nivel, false, '')) { clearDisplay(); mateOjos(false, 0, n); mateDibujar(64, 40, nivel, false, n); } yield; }
       const n0 = nivel; let n1 = nivel - 28 - random(0, 10);
       const ultimo = n1 <= 6;
       if (ultimo) n1 = 0;
@@ -761,9 +777,11 @@ function* tomarMateG() {
       while (millis() - t0 < dur) {
         const n = millis();
         nivel = n0 + ((n1 - n0) * ((n - t0) / dur)) | 0;
-        clearDisplay(); setTextSize(1); setTextColor(C_W);
-        mateOjos(true, 0, n); mateDibujar(64, 40, nivel, true, n);
-        setCursor(88, 44); print(ultimo ? 'SLRRP!' : 'slrp');
+        if (!mateAni(true, 0, 64, nivel, true, ultimo ? 'SLRRP!' : 'slrp...')) {
+          clearDisplay(); setTextSize(1); setTextColor(C_W);
+          mateOjos(true, 0, n); mateDibujar(64, 40, nivel, true, n);
+          setCursor(88, 44); print(ultimo ? 'SLRRP!' : 'slrp');
+        }
         if (ultimo && n - tG > 110) { tG = n; tono(vf(350 + random(0, 600)), 20); }
         yield;
       }
@@ -776,35 +794,40 @@ function* tomarMateG() {
       const n = millis();
       if (mateToque()) { r = 1; break; }
       if (n - tPip > 4500) { tPip = n; tono(vf(1500), 30); tono(vf(2000), 40); }
-      clearDisplay(); mateOjos(false, 1, n);
-      mateDibujar(98 + ((3 * Math.sin(n / 180)) | 0), 40, 0, false, n);
-      setTextSize(2); setTextColor(C_W); setCursor(2, 30); print('Toma!');
-      setTextSize(1); setCursor(2, 52); print('toca aca');
+      if (!mateAni(false, 1, 98 + 3 * Math.sin(n / 180), 0, false, 'Toma! (toca la pantalla)')) {
+        clearDisplay(); mateOjos(false, 1, n);
+        mateDibujar(98 + ((3 * Math.sin(n / 180)) | 0), 40, 0, false, n);
+        setTextSize(2); setTextColor(C_W); setCursor(2, 30); print('Toma!');
+        setTextSize(1); setCursor(2, 52); print('toca aca');
+      }
       yield;
     }
     if (r === 0) { sola = true; break; }
     sndFeliz();
     let t1 = millis();
-    while (millis() - t1 < 450) { const f = (millis() - t1) / 450; clearDisplay(); mateOjos(true, 0, millis()); mateDibujar(96 + ((f * 60) | 0), 40, 0, false, millis()); yield; }
+    while (millis() - t1 < 450) { const f = (millis() - t1) / 450; if (!mateAni(true, 0, 96 + f * 60, 0, false, '')) { clearDisplay(); mateOjos(true, 0, millis()); mateDibujar(96 + ((f * 60) | 0), 40, 0, false, millis()); } yield; }
     let e = 0; t0 = millis(); tapFlag = false;           // vos lo cebas
     while (millis() - t0 < 60000) {
       const n = millis();
       if (n - t0 > 1000 && mateToque()) { e = 1; break; }
-      clearDisplay(); setTextSize(1); setTextColor(C_W);
-      mateOjos(false, fl(n / 1500) % 2, n);
-      if (n - t0 > 20000) { setCursor(28, 44); print('Me lo pasas?'); }
-      else { setCursor(34, 44); print('Cebando' + '...'.slice(0, fl(n / 400) % 4)); }
-      setCursor(16, 56); print('(toca la pantalla)');
+      if (!mateAni(false, fl(n / 1500) % 2 ? 1 : -1, null, 0, false, n - t0 > 20000 ? 'Me lo pasas? (toca)' : 'Cebando' + '...'.slice(0, fl(n / 400) % 4))) {
+        clearDisplay(); setTextSize(1); setTextColor(C_W);
+        mateOjos(false, fl(n / 1500) % 2, n);
+        if (n - t0 > 20000) { setCursor(28, 44); print('Me lo pasas?'); }
+        else { setCursor(34, 44); print('Cebando' + '...'.slice(0, fl(n / 400) % 4)); }
+        setCursor(16, 56); print('(toca la pantalla)');
+      }
       yield;
     }
     if (e === 0) { rendida = true; break; }
     compartidos++;
     nivel = 100;
     t1 = millis();
-    while (millis() - t1 < 450) { const f = (millis() - t1) / 450; clearDisplay(); mateOjos(true, 0, millis()); mateDibujar(160 - ((f * 96) | 0), 40, 100, false, millis()); yield; }
+    while (millis() - t1 < 450) { const f = (millis() - t1) / 450; if (!mateAni(true, 0, 160 - f * 96, 100, false, '')) { clearDisplay(); mateOjos(true, 0, millis()); mateDibujar(160 - ((f * 96) | 0), 40, 100, false, millis()); } yield; }
     sndFeliz();
-    yield* esperaG(500, () => { clearDisplay(); setTextSize(1); mateOjos(true, 0, millis()); mateDibujar(64, 40, 100, false, millis()); setCursor(88, 44); print('Gracias!'); });
+    yield* esperaG(500, () => { if (!mateAni(true, 0, 64, 100, false, 'Gracias!')) { clearDisplay(); setTextSize(1); mateOjos(true, 0, millis()); mateDibujar(64, 40, 100, false, millis()); setCursor(88, 44); print('Gracias!'); } });
   }
+  escAnim = null;
   if (tomo) {
     P.cnt[0]++; metaSuma(0);
     P.energia = c100(P.energia + 6 + 3 * compartidos);
@@ -1512,6 +1535,19 @@ function* jugarSolaG() {
   for (let i = 0; i < 4; i++) { bx.push(random(10, 118)); by.push(random(64, 120)); }
   const t0 = millis();
   tapFlag = false;
+  if (esAni()) {
+    let bx = 60, by = 60, bvx = 5, bvy = 0;
+    while (millis() - t0 < 7000) {
+      if (bA() || bB() || tapFlag) break;
+      bvy += 0.9; bx += bvx; by += bvy;
+      if (by > 250) { by = 250; bvy = -(14 + random(0, 6)); tono(900, 25); }
+      if (bx < 30 || bx > 370) { bvx = -bvx; bx = ci(bx, 30, 370); }
+      gzTX = ci((bx - 200) / 14, -11, 11); gzTY = ci((by - 140) / 14, -8, 8); gzFin = millis() + 200;
+      aniFrame('pelota', { x: bx, y: by }, M_NORMAL);
+      yield;
+    }
+    escAnim = null;
+  } else
   while (millis() - t0 < 7000) {
     if (bA() || bB() || tapFlag) break;
     clearDisplay();
