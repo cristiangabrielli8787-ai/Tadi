@@ -113,6 +113,8 @@ public class VozActivity extends Activity {
         JSONObject e;
         try { e = TadiWidget.estimar(new JSONObject(p.getString("estado", "{}"))); } catch (Exception ex) { e = new JSONObject(); }
         boolean dormida = e.optBoolean("dormida");
+        // manejar el telefono: abrir apps, WhatsApp, llamar, Spotify, alarmas, linterna...
+        try { String tel = OrdenesTel.ejecutar(this, dicho, null); if (tel != null) return tel; } catch (Exception ignored) { }
         // cosas que se ven mejor en la app
         if (tiene(q, "foto", "selfie", "baila", "bailá", "canta", "jug", "dino", "mate", "mirame", "bana", "bano", "ducha", "limpi", "regalo", "chiste", "remedio", "medicina")) { abrirApp(dicho); return null; }
         // musica

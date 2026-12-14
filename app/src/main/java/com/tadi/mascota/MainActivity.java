@@ -34,6 +34,7 @@ public class MainActivity extends ComponentActivity {
     private static final int REQ_VOZ = 7;
     private static final int REQ_NOTIF = 8;
     private static final int REQ_CAMARA = 9;
+    private static final int REQ_CONTACTOS = 10;
     private static WeakReference<MainActivity> activa = new WeakReference<>(null);
     private WebView web;
     private TextToSpeech tts;
@@ -147,6 +148,7 @@ public class MainActivity extends ComponentActivity {
         super.onRequestPermissionsResult(req, perms, res);
         boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
         if (req == REQ_CAMARA) js("window.__onPermiso && window.__onPermiso('camara'," + ok + ")");
+        if (req == REQ_CONTACTOS) js("window.__onPermiso && window.__onPermiso('contactos'," + ok + ")");
     }
 
     private boolean tienePermiso(String p) {
@@ -273,6 +275,16 @@ public class MainActivity extends ComponentActivity {
                     startActivity(i);
                 } catch (Exception ignored) { }
             });
+        }
+
+        // ---------- ordenes para manejar el telefono (abrir apps, WhatsApp, llamar, Spotify, alarmas...) ----------
+        @JavascriptInterface
+        public String ordenTelefono(String dicho) {
+            try {
+                String r = OrdenesTel.ejecutar(MainActivity.this, dicho, () -> runOnUiThread(() ->
+                        requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQ_CONTACTOS)));
+                return r == null ? "" : r;
+            } catch (Exception e) { return ""; }
         }
 
         // ---------- version, saludo y clima ----------

@@ -67,6 +67,10 @@ function escucharOrden(texto) {
   interaccion(); tUso = millis(); tEscucha = millis() + 1500;
   if (P.dormida && !/despert|levant/.test(sinTildes(texto.toLowerCase()))) despertar();
   P.atencion = c100(P.atencion + 3);
+  // primero: ordenes para manejar el telefono (abrir apps, WhatsApp, llamar, Spotify, alarmas, linterna...)
+  let tel = '';
+  try { if (window.Android && Android.ordenTelefono) tel = Android.ordenTelefono(texto); } catch (e) { }
+  if (tel) { responder(tel); tono(900, 40); anim(M_HAPPY, 1500); if (typeof uiOrden === 'function') uiOrden(texto, tel); return; }
   const o = ordenVoz(texto);
   if (o) { responder(o.r); tono(900, 40); if (o.f) o.f(); }
   else { anim(M_SURPRISED, 800); responder(ELIGE(51, NO_ENTIENDO)); }
@@ -147,6 +151,7 @@ window.__onPermiso = function (tipo, ok) {
     if (!ok) { toastSiHay('Sin permiso de cámara, Tadi no puede verte'); P.camOn = false; guardar(); if (typeof uiTelefono === 'function') uiTelefono(); return; }
     if (f) f();
   }
+  if (tipo === 'contactos') toastSiHay(ok ? 'Listo, ya puedo buscar en tus contactos. Repetime la orden' : 'Sin permiso a los contactos: te abro WhatsApp para que elijas el chat');
 };
 function conCamara(f) {
   if (!esAndroid()) { toastSiHay('La cámara funciona en la app instalada'); return; }
