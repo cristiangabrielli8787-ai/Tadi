@@ -199,7 +199,7 @@ function empacar() {
   return btoa(s);
 }
 function exportarCarasAnimal() {
-  const cvs = document.createElement('canvas'); cvs.width = 224; cvs.height = 168;
+  const cvs = document.createElement('canvas'); cvs.width = 600; cvs.height = 450;
   const cc = cvs.getContext('2d');
   const g = { idleAct, escId, gzX, gzY, sacX, sacY, miraS, pulso, penFin, hablando, alertaOn, winkFin, cv: comidaVis };
   idleAct = 0; escId = 0; gzX = gzY = sacX = sacY = 0; penFin = 0; hablando = false; alertaOn = false; winkFin = 0; comidaVis = null;
@@ -207,9 +207,9 @@ function exportarCarasAnimal() {
   const C = {};
   const foto = (nom, m, op, now) => {
     P.dormida = m === M_SLEEPING;
-    cc.setTransform(1, 0, 0, 1, 0, 0); cc.clearRect(0, 0, 224, 168); cc.setTransform(224 / CW, 0, 0, 168 / CH, 0, 0);
+    cc.setTransform(1, 0, 0, 1, 0, 0); cc.clearRect(0, 0, 600, 450); cc.setTransform(600 / CW, 0, 0, 450 / CH, 0, 0);
     dibujarAnimal(cc, now || 1e6, m, Object.assign({ sinExtras: true, parpadeo: false, quieto: true, mira: 0 }, op || {}));
-    C[nom] = 'png:' + cvs.toDataURL('image/jpeg', 0.86).split(',')[1];
+    C[nom] = 'png:' + cvs.toDataURL('image/jpeg', 0.9).split(',')[1];
   };
   foto('normal', M_NORMAL); foto('izq', M_NORMAL, { mira: -1 }); foto('der', M_NORMAL, { mira: 1 }); foto('parpadeo', M_NORMAL, { parpadeo: true });
   foto('feliz', M_HAPPY); foto('hambre', M_HUNGRY); foto('sueno', M_SLEEPY); foto('durmiendo', M_SLEEPING);

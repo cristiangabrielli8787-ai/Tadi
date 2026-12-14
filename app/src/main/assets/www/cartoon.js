@@ -52,7 +52,20 @@ function peludo(c, x, y, rx, ry, base, op) {
   }
   c.closePath();
   c.fillStyle = op.plano ? base : gradPiel(c, 0, 0, Math.max(rx, ry), base); c.fill();
-  c.strokeStyle = op.borde || tono2(base, -0.5); c.lineWidth = op.lw || 3; c.lineJoin = 'round'; c.stroke();
+  c.strokeStyle = op.borde || tono2(base, -0.42); c.lineWidth = op.lw || 2.2; c.lineJoin = 'round'; c.stroke();
+  if (tu > 0 && op.textura !== false) {        // pelitos finos (siempre iguales para que no titilen)
+    c.save(); c.clip();
+    let sem = (rx * 73 + ry * 31) | 0;
+    const rnd = () => { sem = (sem * 1103515245 + 12345) & 0x7fffffff; return sem / 0x7fffffff; };
+    const nPel = Math.min(260, (rx * ry) / 38 | 0);
+    for (let i = 0; i < nPel; i++) {
+      const a2 = rnd() * Math.PI * 2, d = Math.sqrt(rnd()), px2 = Math.cos(a2) * rx * d, py2 = Math.sin(a2) * ry * d;
+      const ang = Math.atan2(py2 / ry, px2 / rx) + (rnd() - 0.5) * 0.6, L = 6 + rnd() * 8;
+      c.strokeStyle = rnd() < 0.5 ? tono2(base, 0.28) : tono2(base, -0.18); c.globalAlpha = 0.28 + rnd() * 0.25; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(px2, py2); c.lineTo(px2 + Math.cos(ang) * L, py2 + Math.sin(ang) * L); c.stroke();
+    }
+    c.restore(); c.globalAlpha = 1;
+  }
   if (!op.sinMechones && tu > 0) {
     c.globalAlpha = 0.5;
     for (let i = 0; i < 16; i++) {

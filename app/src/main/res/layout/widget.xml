@@ -11,10 +11,10 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:padding="6dp"
         android:background="@drawable/widget_pantalla"
+        android:clipToOutline="true"
         android:autoStart="true"
-        android:flipInterval="700" />
+        android:flipInterval="1400" />
 
     <TextView
         android:id="@+id/nombre"

@@ -160,20 +160,20 @@ public class TadiWidget extends AppWidgetProvider {
         } else {
             boolean feliz = e.optDouble("animo", 70) > 85;
             String base = feliz ? "feliz" : "normal";
-            fr.add(base); fr.add(base); fr.add("izq"); fr.add(base); fr.add("parpadeo"); fr.add(base); fr.add("der"); fr.add("parpadeo");
+            fr.add(base); fr.add("izq"); fr.add("parpadeo"); fr.add("der");
             estado = feliz ? "Feliz" : "Bien";
         }
         if (linea.isEmpty()) linea = "Comida " + (int) e.optDouble("comida", 70) + "% · Ánimo " + (int) e.optDouble("animo", 70) + "%";
 
         rv.removeAllViews(R.id.flip);
-        Bitmap ultima = null;
-        String ultNom = "";
+        java.util.HashMap<String, Bitmap> hechas = new java.util.HashMap<>();
         for (String f : fr) {
             String b = caras.optString(f, caras.optString("normal", ""));
             if (b.isEmpty()) continue;
-            if (!f.equals(ultNom)) { ultima = cara(b); ultNom = f; }
+            Bitmap bm = hechas.get(f);
+            if (bm == null) { bm = cara(b); hechas.put(f, bm); }
             RemoteViews iv = new RemoteViews(pkg, R.layout.widget_cara);
-            iv.setImageViewBitmap(R.id.cara, ultima);
+            iv.setImageViewBitmap(R.id.cara, bm);
             rv.addView(R.id.flip, iv);
         }
         rv.setTextViewText(R.id.nombre, nombre.toUpperCase() + " · " + estado);

@@ -13,7 +13,7 @@ const cv = $('oled'), cx = cv.getContext('2d'), img = cx.createImageData(128, 64
 const ON = [140, 235, 255], OFF = [4, 6, 18];
 const tele = $('tele'), tctx = tele.getContext('2d');
 function ajustarTele() {
-  const r = tele.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const r = tele.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
   const w = Math.max(200, Math.round(r.width * dpr)), h = Math.round(w * 0.75);
   if (tele.width !== w || tele.height !== h) { tele.width = w; tele.height = h; }
   tctx.setTransform(w / CW, 0, 0, h / CH, 0, 0);
