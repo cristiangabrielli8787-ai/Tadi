@@ -36,7 +36,7 @@ const DEF = {
   // crecimiento, estrellas, armario, clima y estilo
   crece: -1, ultEnferma: 0, bailes: 0, vioLluvia: false, estrellas: 15, estHoy: { d: 0, n: 0 }, tengo: [],
   acc: { cabeza: '', cara: '', adorno: '', cuello: '' }, fondo: '', estilo: 'dibujo',
-  espOn: false, espIp: '', espCola: [],
+  espOn: false, espIp: '', espCola: [], recJ: {}, intentos: 0,
   ciudad: '', climaLat: null, climaLon: null, climaLugar: '', climaOn: true, climaForzar: '', saludoOn: true, saludoVoz: false,
 };
 let P = JSON.parse(JSON.stringify(DEF));
