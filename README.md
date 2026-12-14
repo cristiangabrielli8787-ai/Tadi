@@ -42,7 +42,7 @@ En la pestaña **📱 Teléfono**:
 
 ## Enlace con el Tadi del ESP32
 
-En la carpeta `esp32/` está el código del ESP32 con el enlace agregado (se anuncia en el WiFi como "tadi" y tiene la ruta `/sync`).
+En la carpeta `esp32/` está el código del ESP32 con el enlace agregado (tiene la ruta `/sync`; la app lo encuentra recorriendo tu WiFi).
 1. Cargalo con el Arduino IDE como siempre.
 2. En la página de ajustes del ESP32 activá **"Mantener conectada (control desde el cel)"** y poné tu WiFi.
 3. En la app: Teléfono → **Tadi del ESP32** → Buscar en mi WiFi (o escribí la dirección que muestra la pantallita).

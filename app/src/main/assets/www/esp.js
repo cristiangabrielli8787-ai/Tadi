@@ -142,7 +142,7 @@ function uiEsp() {
   else if (!P.espOn) e.innerHTML = '⚪ Enlace apagado · ' + P.espIp;
   else if (ESP.ok) e.innerHTML = '🟢 Conectada · ' + esc_(ESP.datos && ESP.datos.nombre || 'Tadi') + ' · ' + P.espIp;
   else e.innerHTML = '🟠 Sin conexión con ' + P.espIp + (ESP.cola.length ? ' · ' + ESP.cola.length + ' cosas para pasarle' : '');
-  if (ESP.buscando) e.innerHTML = '🔎 Buscando en tu WiFi...';
+  if (ESP.buscando) e.innerHTML = '🔎 Buscando en tu WiFi (puede tardar hasta 20 segundos)...';
   document.getElementById('espCtl').style.display = ESP.ok ? 'block' : 'none';
   uiEspDatos();
 }

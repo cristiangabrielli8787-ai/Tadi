@@ -13,7 +13,6 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WebServer.h>
-#include <ESPmDNS.h>            // para que la app del celular encuentre a Tadi sola en el WiFi
 #include <WiFiClientSecure.h>
 #include <time.h>
 #include <esp_partition.h>
@@ -3617,7 +3616,6 @@ bool wifiIniciar() {
   if (ok) { minBase = ti.tm_hour * 60 + ti.tm_min; milBase = millis(); horaOk = true; }
   rutasWeb();
   web.begin();
-  if (MDNS.begin("tadi")) MDNS.addService("tadi", "tcp", 80);     // se anuncia como "tadi" en tu WiFi
   return true;
 }
 void conectarSiempre() {
