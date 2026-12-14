@@ -1,17 +1,18 @@
 plugins {
     id 'com.android.application'
+    id 'com.google.gms.google-services'
 }
 
 android {
     namespace 'com.tadi.mascota'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId "com.tadi.mascota"
         minSdk 24
         targetSdk 35
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "2.0"
     }
 
     // firma fija: asi cada APK nuevo se instala encima del anterior sin borrar a Tadi
@@ -40,4 +41,12 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // IA de Tadi: Gemini a traves de Firebase AI Logic (los usuarios no necesitan clave)
+    implementation platform('com.google.firebase:firebase-bom:35.1.0')
+    implementation 'com.google.firebase:firebase-ai'
+    implementation 'com.google.guava:guava:33.3.1-android'
+    implementation 'org.reactivestreams:reactive-streams:1.0.4'
 }

@@ -168,6 +168,12 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void iaFirebase(final String id, String modelo, String sistema, String historial) {
+            IA.preguntar(modelo, sistema, historial, (st, txt) ->
+                    js("window.__httpCb(" + JSONObject.quote(id) + "," + st + "," + JSONObject.quote(txt) + ")"));
+        }
+
+        @JavascriptInterface
         public void speak(String txt, double tono) {
             if (!ttsOk) return;
             tts.setPitch((float) tono);

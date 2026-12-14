@@ -25,7 +25,7 @@ const DEF = {
   edadMin: 0, edadSeg: 0, regaloMin: 0, cacas: 0, tCaca: 0, malestar: 0, enferma: false, dosis: 0,
   peso: 5, higiene: 100, disciplina: 0, cnt: [0, 0, 0, 0, 0, 0], logros: 0, fraseFreq: 1,
   frases: FRASES_DEF.slice(), humor: 0, histHora: new Array(24).fill(0), diario: [],
-  iaProv: 'gemini', gKey: '', gMod: 'gemini-3.1-flash-lite', qKey: '', qMod: 'openai/gpt-oss-20b', cerebroOn: false,
+  iaProv: 'tadi', iaHoy: { d: 0, n: 0 }, gKey: '', gMod: 'gemini-3.1-flash-lite', qKey: '', qMod: 'openai/gpt-oss-20b', cerebroOn: false,
   recs: [
     { h: '10:00', t: 'A tomar agua!', on: false },
     { h: '16:00', t: 'Hace una pausa', on: false },
@@ -42,6 +42,7 @@ function cargar() {
   if (!Array.isArray(P.frases) || P.frases.length !== 10) P.frases = FRASES_DEF.slice();
   if (!Array.isArray(P.histHora) || P.histHora.length !== 24) P.histHora = new Array(24).fill(0);
   if (nueva) { P.tipo = random(4); P.lastSave = Date.now(); }
+  if (P.iaProv === 'gemini' && !P.gKey) P.iaProv = 'tadi';   // los que no habian puesto clave pasan a la IA de Tadi
   return nueva;
 }
 function guardar() {

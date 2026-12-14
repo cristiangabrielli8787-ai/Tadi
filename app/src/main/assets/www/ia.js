@@ -16,7 +16,23 @@ function httpPost(url, headers, body) {
     .then(r => r.text().then(t => ({ status: r.status, text: t })))
     .catch(e => ({ status: 0, text: String(e) }));
 }
-function iaLista() { return P.iaProv === 'groq' ? !!P.qKey : !!P.gKey; }
+// IA incluida: Gemini via Firebase, pagada por el creador de la app. Cada usuario tiene un limite por dia.
+const LIMITE_DIA = 80;
+const MODELOS_TADI = ['gemini-3.1-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+let modeloTadi = 0;
+function iaTadiDisponible() { return !!(window.Android && Android.iaFirebase); }
+function iaLista() {
+  if (P.iaProv === 'tadi') return iaTadiDisponible();
+  return P.iaProv === 'groq' ? !!P.qKey : !!P.gKey;
+}
+function iaPreguntarTadi(sis, historial) {
+  return new Promise(res => {
+    const id = 'h' + (++httpN);
+    HTTP_CB[id] = res;
+    Android.iaFirebase(id, MODELOS_TADI[modeloTadi], sis, JSON.stringify(historial));
+    setTimeout(() => { if (HTTP_CB[id]) { delete HTTP_CB[id]; res({ status: 0, text: 'timeout' }); } }, 45000);
+  });
+}
 function sistemaChat() {
   let s = 'Sos ' + (P.nombre || 'Tadi') + ', una mascota virtual hecha de dos ojos en una pantallita, que ahora vive en un celular. ';
   s += 'Tu personalidad es ' + tipoNombre().toLowerCase() + '. Hablas en espanol rioplatense, con voseo, tierna y simpatica. ';
@@ -43,6 +59,18 @@ function textoGemini(j) {
 // historial: [{r:'u'|'t', x:'texto'}]
 async function iaPreguntar(sis, historial, maxTok) {
   if (!iaLista()) return { ok: false, text: P.iaProv === 'groq' ? 'Falta pegar la clave de Groq en Ajustes.' : 'Falta pegar la clave de Google (Gemini) en Ajustes.' };
+  if (P.iaProv === 'tadi') {
+    const hoy = diaHoy();
+    if (!P.iaHoy || P.iaHoy.d !== hoy) P.iaHoy = { d: hoy, n: 0 };
+    if (P.iaHoy.n >= LIMITE_DIA) return { ok: false, text: 'Hoy ya charlamos un monton! Manana seguimos, ¿dale?' };
+    let r = await iaPreguntarTadi(sis, historial);
+    while ((r.status === 404 || r.status === 400) && modeloTadi < MODELOS_TADI.length - 1) { modeloTadi++; r = await iaPreguntarTadi(sis, historial); }
+    if (r.status === 200 && r.text) { P.iaHoy.n++; return { ok: true, text: r.text }; }
+    if (r.status === 429) return { ok: false, text: 'Estoy muy cansadita de tanto charlar, proba en un ratito.' };
+    if (r.status === 0) return { ok: false, text: 'No tengo internet ahora.' };
+    if (r.status === 403) return { ok: false, text: 'Mi cerebro todavia no esta activado (falta activar AI Logic en Firebase).' };
+    return { ok: false, text: 'No supe que responder (error ' + r.status + ').' };
+  }
   if (P.iaProv === 'groq') {
     const oss = P.qMod.startsWith('openai/');
     const msgs = [{ role: 'system', content: sis }].concat(historial.map(h => ({ role: h.r === 'u' ? 'user' : 'assistant', content: h.x })));
