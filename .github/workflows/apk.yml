@@ -36,8 +36,12 @@ jobs:
           name: Tadi-apk
           path: Tadi.apk
 
-      - name: Publicar en Releases (solo si subis una etiqueta v1, v2...)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publicar en Releases (para bajarlo directo desde el celular)
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ github.run_number }}
+          name: Tadi v${{ github.run_number }}
+          body: Bajá Tadi.apk desde el celular e instalalo. Se instala encima de la versión anterior sin borrar a Tadi.
+          make_latest: true
           files: Tadi.apk
