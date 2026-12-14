@@ -1,364 +1,487 @@
-// Tadi en caricatura: 10 mascotas dibujadas con codigo, con todas las caras de la version de ojos
+// Tadi en caricatura estilo ilustracion: 10 mascotas dibujadas con codigo, con muchas expresiones y gestos de vida
 'use strict';
-const CW = 400, CH = 300;          // tamano logico del dibujo
-const OL = '#3b2618';              // color del contorno
-const LW = 5;
+const CW = 400, CH = 300;
 
+// ---------- colores ----------
+function hx(h) { h = h.replace('#', ''); return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
+function tono2(h, k) {            // k > 0 aclara, k < 0 oscurece
+  const [r, g, b] = hx(h), f = v => Math.max(0, Math.min(255, Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k))));
+  return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')';
+}
 // ---------- ayudas de dibujo ----------
-function elip(c, x, y, rx, ry, fill, stroke, rot) {
+function elip(c, x, y, rx, ry, fill, stroke, rot, lw) {
   c.beginPath(); c.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot || 0, 0, Math.PI * 2);
   if (fill) { c.fillStyle = fill; c.fill(); }
-  if (stroke) { c.strokeStyle = stroke; c.lineWidth = LW; c.stroke(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 3; c.stroke(); }
 }
-function circ(c, x, y, r, fill, stroke) { elip(c, x, y, r, r, fill, stroke); }
+function circ(c, x, y, r, fill, stroke, lw) { elip(c, x, y, r, r, fill, stroke, 0, lw); }
 function rrect(c, x, y, w, h, r, fill, stroke, lw) {
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
   c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
   if (fill) { c.fillStyle = fill; c.fill(); }
-  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || LW; c.stroke(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 3; c.stroke(); }
 }
-function trazo(c, pts, color, lw, cerrar, fill) {
+function linea(c, pts, color, lw, cerrar, fill) {
   c.beginPath(); c.moveTo(pts[0], pts[1]);
   for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]);
   if (cerrar) c.closePath();
   if (fill) { c.fillStyle = fill; c.fill(); }
-  if (color) { c.strokeStyle = color; c.lineWidth = lw || LW; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); }
+  if (color) { c.strokeStyle = color; c.lineWidth = lw || 3; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); }
 }
 function curva(c, x0, y0, cx, cy, x1, y1, color, lw) {
   c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1);
-  c.strokeStyle = color; c.lineWidth = lw || LW; c.lineCap = 'round'; c.stroke();
+  c.strokeStyle = color; c.lineWidth = lw || 3; c.lineCap = 'round'; c.stroke();
+}
+function gradPiel(c, x, y, r, base) {
+  const g = c.createRadialGradient(x - r * 0.3, y - r * 0.45, r * 0.05, x, y, r * 1.15);
+  g.addColorStop(0, tono2(base, 0.32)); g.addColorStop(0.55, base); g.addColorStop(1, tono2(base, -0.28));
+  return g;
+}
+// forma peluda: un ovalo con mechones en el borde, sombreado y contorno suave
+function peludo(c, x, y, rx, ry, base, op) {
+  op = op || {};
+  const n = op.n || 46, tu = op.tufo === undefined ? 0.045 : op.tufo, rot = op.rot || 0;
+  c.save(); c.translate(x, y); c.rotate(rot);
+  c.beginPath();
+  const nn = tu > 0 ? Math.max(14, Math.round(n * 0.62)) : 40;
+  for (let i = 0; i <= nn; i++) {             // borde de mechones suaves (como nubecitas)
+    const a = i / nn * Math.PI * 2, px = Math.cos(a) * rx * (1 - tu * 0.35), py = Math.sin(a) * ry * (1 - tu * 0.35);
+    if (i === 0) { c.moveTo(px, py); continue; }
+    const am = (i - 0.5) / nn * Math.PI * 2, k = 1 + tu * 1.15;
+    c.quadraticCurveTo(Math.cos(am) * rx * k, Math.sin(am) * ry * k, px, py);
+  }
+  c.closePath();
+  c.fillStyle = op.plano ? base : gradPiel(c, 0, 0, Math.max(rx, ry), base); c.fill();
+  c.strokeStyle = op.borde || tono2(base, -0.5); c.lineWidth = op.lw || 3; c.lineJoin = 'round'; c.stroke();
+  if (!op.sinMechones && tu > 0) {
+    c.globalAlpha = 0.5;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.2;
+      curva(c, Math.cos(a) * rx * 0.8, Math.sin(a) * ry * 0.8, Math.cos(a + 0.05) * rx * 0.88, Math.sin(a + 0.05) * ry * 0.88, Math.cos(a + 0.03) * rx * 0.94, Math.sin(a + 0.03) * ry * 0.94, tono2(base, -0.22), 2);
+    }
+    c.globalAlpha = 1;
+  }
+  c.restore();
 }
 function corazonC(c, x, y, s, fill) {
   c.beginPath(); c.moveTo(x, y + s * 0.9);
   c.bezierCurveTo(x - s * 1.4, y - s * 0.1, x - s * 0.7, y - s * 1.1, x, y - s * 0.35);
   c.bezierCurveTo(x + s * 0.7, y - s * 1.1, x + s * 1.4, y - s * 0.1, x, y + s * 0.9);
-  c.fillStyle = fill; c.fill(); c.strokeStyle = OL; c.lineWidth = 3; c.stroke();
+  c.fillStyle = fill; c.fill(); c.strokeStyle = '#7a1030'; c.lineWidth = 2.5; c.stroke();
+  elip(c, x - s * 0.4, y - s * 0.3, s * 0.22, s * 0.14, '#ffffffaa');
 }
 function estrellaC(c, x, y, r, fill, rot) {
   c.beginPath();
   for (let i = 0; i < 10; i++) { const a = (rot || 0) - Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; c.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); }
-  c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = OL; c.lineWidth = 3; c.stroke();
+  c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = '#8a5a00'; c.lineWidth = 2.5; c.stroke();
 }
-function bigotes(c, x, y, lado, color) {
-  for (let k = -1; k <= 1; k++) curva(c, x, y + k * 9, x + lado * 40, y + k * 12 - 4, x + lado * 75, y + k * 16, color || OL, 2.5);
+function bigotes(c, x, y, lado, color, largo) {
+  largo = largo || 70;
+  for (let k = -1; k <= 1; k++) curva(c, x, y + k * 8, x + lado * largo * 0.5, y + k * 10 - 4, x + lado * largo, y + k * 15, color, 1.8);
+}
+function narizC(c, x, y, w, h, color) {
+  c.beginPath(); c.moveTo(x - w / 2, y - h * 0.3); c.quadraticCurveTo(x, y - h * 0.75, x + w / 2, y - h * 0.3);
+  c.quadraticCurveTo(x + w / 2, y + h * 0.35, x, y + h * 0.5); c.quadraticCurveTo(x - w / 2, y + h * 0.35, x - w / 2, y - h * 0.3);
+  const g = c.createRadialGradient(x - w * 0.15, y - h * 0.2, 1, x, y, w * 0.7);
+  g.addColorStop(0, tono2(color, 0.35)); g.addColorStop(1, color);
+  c.fillStyle = g; c.fill(); c.strokeStyle = tono2(color, -0.4); c.lineWidth = 2; c.stroke();
+  elip(c, x - w * 0.18, y - h * 0.25, w * 0.16, h * 0.12, '#ffffffbb');
+}
+function pata(c, x, y, color, rot) {
+  peludo(c, x, y, 22, 15, color, { tufo: 0.03, rot: rot || 0, sinMechones: true });
+  for (const d of [-8, 0, 8]) curva(c, x + d, y + 2, x + d, y + 8, x + d, y + 12, tono2(color, -0.4), 2);
 }
 
 // ---------- las 10 mascotas ----------
-// cada una: colores, donde van los ojos, tipo de ojo y como se dibuja la cabeza
 const ESPECIES = {
   perro: {
-    nombre: 'Perrito', emoji: '🐶', piel: '#f2b25c', ojo: { x: 46, y: 148, r: 21, tipo: 'grande', iris: '#5a3216' }, boca: 218,
-    atras(c) { elip(c, 200, 290, 115, 60, '#f2b25c', OL); elip(c, 200, 300, 60, 40, '#fbe1b6'); },
-    cabeza(c) {
-      elip(c, 200, 165, 112, 98, '#f2b25c', OL);
-      elip(c, 200, 214, 60, 44, '#fbe1b6');
-      c.save(); c.globalAlpha = 0.35; elip(c, 200, 98, 40, 22, '#ffd59a'); c.restore();
+    nombre: 'Perrito', emoji: '🐶', piel: '#e5a04a', fondo: ['#2c7be0', '#93d4ff'],
+    ojo: { x: 50, y: 138, r: 27, iris: '#7a4417' }, nariz: { y: 182, w: 52, h: 36, c: '#2a1a14' }, boca: 206, ceja: '#9c6526',
+    atras(c, t) {
+      peludo(c, 200, 300, 122, 74, '#e5a04a');
+      c.save(); c.beginPath(); c.ellipse(200, 252, 92, 22, 0, 0, Math.PI); c.lineWidth = 16; c.strokeStyle = '#d32f2f'; c.stroke(); c.restore();
+      const by = 276 + Math.sin(t / 300) * 2;
+      c.save(); c.translate(200, by); c.rotate(Math.sin(t / 500) * 0.12);
+      for (const s of [-1, 1]) { circ(c, s * 16, -5, 8, '#f6ead2', '#8a6a3a', 2); circ(c, s * 16, 5, 8, '#f6ead2', '#8a6a3a', 2); }
+      rrect(c, -16, -7, 32, 14, 5, '#f6ead2'); c.restore();
     },
-    adelante(c, t, est) {
-      for (const s of [-1, 1]) {   // orejas caidas
-        c.save(); c.translate(200 + s * 104, 150); c.rotate(s * (0.32 + Math.sin(t / 900) * 0.04 + (est.feliz ? -0.12 : 0)));
-        elip(c, 0, 30, 34, 72, '#d48a35', OL); c.restore();
+    cabeza(c) {
+      peludo(c, 200, 150, 120, 104, '#e5a04a', { tufo: 0.05 });
+      elip(c, 200, 118, 46, 30, '#f3c27c66');
+      peludo(c, 200, 200, 70, 48, '#f6dcb0', { tufo: 0.03, sinMechones: true, lw: 2 });
+    },
+    frente(c, t, est) {
+      for (const s of [-1, 1]) {
+        const o = (est.oreja * s > 0 ? est.oreja * s : 0) * 0.25;
+        c.save(); c.translate(200 + s * 110, 92); c.rotate(-s * (0.18 + o + Math.sin(t / 900 + s) * 0.03 + (est.feliz ? 0.08 : 0) - (est.triste ? 0.12 : 0)));
+        peludo(c, 0, 62, 28, 78, '#b86f26', { tufo: 0.03 }); c.restore();
       }
-      c.beginPath(); c.moveTo(178, 190); c.quadraticCurveTo(200, 180, 222, 190); c.quadraticCurveTo(222, 210, 200, 214); c.quadraticCurveTo(178, 210, 178, 190);
-      c.fillStyle = '#2a1a12'; c.fill(); elip(c, 192, 192, 7, 4, '#ffffffaa');
-      curva(c, 200, 214, 200, 222, 200, 222, OL, 3);
     },
     lengua: true,
   },
   gato: {
-    nombre: 'Gatito', emoji: '🐱', piel: '#a9a49c', ojo: { x: 48, y: 150, r: 23, tipo: 'grande', iris: '#86c05a' }, boca: 212,
-    atras(c, t) {
-      elip(c, 200, 292, 112, 58, '#a9a49c', OL);
+    nombre: 'Gatito', emoji: '🐱', piel: '#aaa59e', fondo: ['#7a3fe0', '#c9a3ff'],
+    ojo: { x: 52, y: 142, r: 29, iris: '#3fae2a' }, nariz: { y: 184, w: 20, h: 14, c: '#e98a96' }, boca: 196, ceja: '#5a554f',
+    atras(c, t, est) {
+      peludo(c, 200, 300, 118, 70, '#aaa59e');
+      c.save(); c.beginPath(); c.ellipse(200, 250, 86, 20, 0, 0, Math.PI); c.lineWidth = 12; c.strokeStyle = '#d32f2f'; c.stroke(); c.restore();
+      const g = c.createRadialGradient(196, 268, 2, 200, 272, 16); g.addColorStop(0, '#fff3a0'); g.addColorStop(1, '#d9a400');
+      circ(c, 200, 272, 14, g, '#8a6500', 2.5); linea(c, [192, 276, 208, 276], '#8a6500', 2.5); circ(c, 200, 280, 2.5, '#6a4a00');
       for (const s of [-1, 1]) {
-        const tw = Math.sin(t / 1300 + s) * 0.05;
-        c.save(); c.translate(200 + s * 70, 95); c.rotate(s * 0.25 + tw);
-        trazo(c, [-38, 30, 0, -62, 38, 30], OL, LW, true, '#a9a49c'); trazo(c, [-20, 22, 0, -36, 20, 22], null, 0, true, '#f2a7b0');
+        const tw = Math.sin(t / 1300 + s) * 0.04 + (est.oreja * s > 0 ? -0.2 * est.oreja * s : 0) + (est.triste ? 0.35 : 0);
+        c.save(); c.translate(200 + s * 72, 78); c.rotate(s * 0.28 + tw * s);
+        linea(c, [-40, 34, 0, -64, 40, 34], '#5a554f', 3, true, gradPiel(c, 0, 0, 50, '#aaa59e'));
+        linea(c, [-22, 26, 0, -38, 22, 26], null, 0, true, '#f2a7b0');
+        for (const d of [-6, 0, 6]) curva(c, d, 26, d * 1.5, 8, d * 2, -4, '#ffffffcc', 1.5);
         c.restore();
       }
     },
     cabeza(c) {
-      elip(c, 200, 168, 112, 94, '#a9a49c', OL);
-      c.save(); c.beginPath(); c.ellipse(200, 168, 110, 92, 0, 0, Math.PI * 2); c.clip();
-      for (const dx of [-22, 0, 22]) trazo(c, [200 + dx, 82, 200 + dx * 0.7, 110], '#6c6760', 7);
-      for (const s of [-1, 1]) for (const k of [0, 1]) trazo(c, [200 + s * 112, 168 + k * 22, 200 + s * 82, 172 + k * 20], '#6c6760', 7);
+      peludo(c, 200, 152, 120, 100, '#aaa59e', { tufo: 0.055 });
+      c.save(); c.beginPath(); c.ellipse(200, 152, 118, 98, 0, 0, Math.PI * 2); c.clip();
+      for (const dx of [-24, 0, 24]) linea(c, [200 + dx, 56, 200 + dx * 0.75, 96], '#4d4944', 8);
+      for (const s of [-1, 1]) for (const k of [0, 1, 2]) linea(c, [200 + s * 124, 140 + k * 22, 200 + s * 88, 146 + k * 20], '#4d4944', 7);
       c.restore();
-      elip(c, 186, 214, 26, 20, '#f4f0ea'); elip(c, 214, 214, 26, 20, '#f4f0ea');
+      peludo(c, 200, 200, 66, 42, '#f6f3ee', { tufo: 0.04, sinMechones: true, lw: 1.5, borde: '#cfc9c0' });
     },
-    adelante(c) {
-      trazo(c, [190, 198, 210, 198, 200, 209], OL, 3, true, '#f0919c');
-      bigotes(c, 160, 214, -1, '#5a544c'); bigotes(c, 240, 214, 1, '#5a544c');
-    },
+    frente(c) { bigotes(c, 158, 198, -1, '#ffffff', 82); bigotes(c, 242, 198, 1, '#ffffff', 82); },
+    hocicoGato: true,
   },
   conejo: {
-    nombre: 'Conejito', emoji: '🐰', piel: '#e4b483', ojo: { x: 46, y: 160, r: 18, tipo: 'boton' }, boca: 222,
+    nombre: 'Conejito', emoji: '🐰', piel: '#e6bd8e', fondo: ['#63a32a', '#dbe86e'],
+    ojo: { x: 50, y: 150, r: 26, iris: '#5a3418' }, nariz: { y: 190, w: 18, h: 13, c: '#f08f9f' }, boca: 202, ceja: '#a8794a',
     atras(c, t, est) {
-      elip(c, 200, 295, 108, 56, '#f8efe4', OL);
-      const caida = est.triste ? 0.6 : (est.dormida ? 0.45 : 0);
+      peludo(c, 200, 302, 112, 68, '#f7eee2');
+      const caida = est.triste ? 0.55 : (est.dormida ? 0.45 : 0);
       for (const s of [-1, 1]) {
-        c.save(); c.translate(200 + s * 40, 95); c.rotate(s * (0.18 + caida) + Math.sin(t / 1100 + s) * 0.04);
-        elip(c, 0, -62, 30, 78, '#e4b483', OL); elip(c, 0, -58, 15, 58, '#f3b9b9'); c.restore();
+        const o = (est.oreja * s > 0 ? est.oreja * s : 0) * 0.25;
+        c.save(); c.translate(200 + s * 42, 80); c.rotate(s * (0.16 + caida - o) + Math.sin(t / 1100 + s) * 0.04);
+        peludo(c, 0, -64, 30, 82, '#e6bd8e', { tufo: 0.03 }); elip(c, 0, -60, 15, 62, '#f4a8b2');
+        c.restore();
       }
     },
     cabeza(c) {
-      elip(c, 200, 175, 104, 92, '#e4b483', OL);
-      c.save(); c.beginPath(); c.ellipse(200, 175, 102, 90, 0, 0, Math.PI * 2); c.clip();
-      elip(c, 200, 250, 110, 70, '#f8efe4'); trazo(c, [200, 85, 200, 140], '#f8efe4', 14);
+      peludo(c, 200, 162, 112, 98, '#e6bd8e', { tufo: 0.05 });
+      c.save(); c.beginPath(); c.ellipse(200, 162, 110, 96, 0, 0, Math.PI * 2); c.clip();
+      elip(c, 200, 236, 120, 74, '#fbf3ea'); linea(c, [200, 70, 200, 128], '#fbf3ea', 16);
       c.restore();
+      for (const s of [-1, 1]) peludo(c, 200 + s * 34, 206, 34, 26, '#fbf3ea', { tufo: 0.04, sinMechones: true, lw: 1.5, borde: '#e0d2c0' });
     },
-    adelante(c) {
-      elip(c, 200, 206, 10, 7, '#e88a9a', OL);
-      rrect(c, 191, 228, 18, 16, 3, '#ffffff', OL, 3); trazo(c, [200, 229, 200, 243], OL, 2);
-      bigotes(c, 172, 214, -1, '#7a5a40'); bigotes(c, 228, 214, 1, '#7a5a40');
-    },
+    frente(c) { bigotes(c, 170, 202, -1, '#8a6a4a', 64); bigotes(c, 230, 202, 1, '#8a6a4a', 64); },
     dientes: true,
   },
   cobayo: {
-    nombre: 'Cobayo', emoji: '🐹', piel: '#b8582b', ojo: { x: 56, y: 158, r: 17, tipo: 'boton' }, boca: 226,
-    atras(c) {
-      elip(c, 200, 292, 125, 58, '#b8582b', OL);
-      for (const s of [-1, 1]) elip(c, 200 + s * 98, 96, 26, 20, '#8a3d1c', OL, s * 0.5);
+    nombre: 'Cobayo', emoji: '🐹', piel: '#a8501e', fondo: ['#ee7410', '#ffc45c'],
+    ojo: { x: 58, y: 146, r: 24, iris: '#3a2010' }, nariz: { y: 192, w: 22, h: 15, c: '#f2a0aa' }, boca: 206, ceja: '#6a2e10',
+    atras(c, t, est) {
+      peludo(c, 200, 300, 128, 72, '#a8501e');
+      for (const s of [-1, 1]) { const o = est.oreja * s > 0 ? 0.3 * est.oreja * s : 0; peludo(c, 200 + s * 100, 84, 30, 20, '#7a3510', { rot: s * (0.6 - o), tufo: 0.03 }); }
     },
     cabeza(c) {
-      elip(c, 200, 172, 122, 98, '#b8582b', OL);
-      c.save(); c.beginPath(); c.ellipse(200, 172, 120, 96, 0, 0, Math.PI * 2); c.clip();
-      c.beginPath(); c.moveTo(178, 70); c.quadraticCurveTo(200, 110, 222, 70); c.lineTo(250, 280); c.lineTo(150, 280); c.closePath(); c.fillStyle = '#fbf3ea'; c.fill();
-      elip(c, 200, 225, 62, 40, '#fbf3ea');
+      peludo(c, 200, 158, 128, 104, '#a8501e', { tufo: 0.05 });
+      c.save(); c.beginPath(); c.ellipse(200, 158, 126, 102, 0, 0, Math.PI * 2); c.clip();
+      c.beginPath(); c.moveTo(176, 50); c.quadraticCurveTo(200, 100, 224, 50); c.lineTo(262, 290); c.lineTo(138, 290); c.closePath(); c.fillStyle = '#fbf4ec'; c.fill();
+      elip(c, 200, 222, 72, 44, '#fbf4ec');
       c.restore();
     },
-    adelante(c) { elip(c, 200, 204, 9, 6, '#e39aa3', OL); bigotes(c, 172, 210, -1, '#7a4a30'); bigotes(c, 228, 210, 1, '#7a4a30'); },
+    frente(c) { bigotes(c, 168, 200, -1, '#7a4a30', 60); bigotes(c, 232, 200, 1, '#7a4a30', 60); },
   },
   cacatua: {
-    nombre: 'Cacatúa', emoji: '🦜', piel: '#f7dc4b', ojo: { x: 48, y: 150, r: 17, tipo: 'boton' }, boca: 0,
+    nombre: 'Cacatúa', emoji: '🦜', piel: '#f7d73c', fondo: ['#1872d6', '#93d2ff'],
+    ojo: { x: 46, y: 140, r: 24, iris: '#2a1a10' }, boca: 0, ceja: '#c9a21a',
     atras(c, t, est) {
-      elip(c, 200, 296, 110, 62, '#a9adb5', OL);
-      const sube = est.sorpresa ? 1.25 : (est.dormida ? 0.7 : 1);
-      for (let k = -2; k <= 2; k++) {
-        c.save(); c.translate(200 + k * 10, 92); c.rotate(k * 0.18 + Math.sin(t / 700 + k) * 0.05);
-        c.beginPath(); c.moveTo(-9, 0); c.quadraticCurveTo(-14, -70 * sube, 6 + k * 3, -95 * sube); c.quadraticCurveTo(4, -60 * sube, 9, 0); c.closePath();
-        c.fillStyle = k === 0 ? '#f2d230' : '#f7e36a'; c.fill(); c.strokeStyle = OL; c.lineWidth = 3.5; c.stroke(); c.restore();
+      peludo(c, 200, 300, 120, 76, '#aaadb6', { tufo: 0.03 });
+      for (const s of [-1, 1]) peludo(c, 200 + s * 104, 284, 40, 70, '#8c8f99', { rot: s * 0.4, tufo: 0.02 });
+      const sube = est.sorpresa ? 1.25 : (est.dormida ? 0.65 : 1 + est.oreja * 0.08);
+      for (let k = -3; k <= 3; k++) {
+        c.save(); c.translate(200 + k * 9, 64); c.rotate(k * 0.16 + 0.25 + Math.sin(t / 700 + k) * 0.05);
+        c.beginPath(); c.moveTo(-8, 0); c.quadraticCurveTo(-14, -66 * sube, 10 + k * 2, -100 * sube); c.quadraticCurveTo(2, -60 * sube, 8, 0); c.closePath();
+        c.fillStyle = k % 2 ? '#f9e45a' : '#f2cc1c'; c.fill(); c.strokeStyle = '#b8920c'; c.lineWidth = 2; c.stroke(); c.restore();
       }
     },
     cabeza(c) {
-      elip(c, 200, 172, 104, 98, '#f7dc4b', OL);
-      c.save(); c.beginPath(); c.ellipse(200, 172, 102, 96, 0, 0, Math.PI * 2); c.clip();
-      elip(c, 200, 290, 130, 70, '#c9ccd2'); c.restore();
-      circ(c, 136, 192, 22, '#f08a3a'); circ(c, 264, 192, 22, '#f08a3a');
+      peludo(c, 200, 156, 112, 104, '#f7d73c', { tufo: 0.035 });
+      c.save(); c.beginPath(); c.ellipse(200, 156, 110, 102, 0, 0, Math.PI * 2); c.clip();
+      elip(c, 200, 290, 140, 80, '#c3c6cf'); c.restore();
+      for (const s of [-1, 1]) { const g = c.createRadialGradient(200 + s * 70, 184, 4, 200 + s * 70, 186, 30); g.addColorStop(0, '#ffa040'); g.addColorStop(1, '#f06a1a'); circ(c, 200 + s * 70, 186, 28, g); }
     },
-    adelante(c, t, est) {    // pico: se abre segun el animo
+    frente(c, t, est) {
       const ab = est.bocaAbierta;
-      c.beginPath(); c.moveTo(178, 178); c.quadraticCurveTo(200, 164, 222, 178); c.quadraticCurveTo(222, 205, 200, 222 - ab * 4); c.quadraticCurveTo(184, 205, 178, 178);
-      c.fillStyle = '#8f949e'; c.fill(); c.strokeStyle = OL; c.lineWidth = 4; c.stroke();
-      if (ab > 0) { elip(c, 200, 212 + ab * 6, 14, 4 + ab * 6, '#e06a7a', OL); c.beginPath(); c.moveTo(184, 212 + ab * 6); c.quadraticCurveTo(200, 230 + ab * 10, 216, 212 + ab * 6); c.fillStyle = '#7d828c'; c.fill(); c.stroke(); }
-      circ(c, 193, 180, 2.5, OL); circ(c, 207, 180, 2.5, OL);
+      c.beginPath(); c.moveTo(176, 168); c.quadraticCurveTo(200, 152, 224, 168); c.quadraticCurveTo(230, 196, 206, 216 - ab * 4); c.quadraticCurveTo(196, 222, 192, 210); c.quadraticCurveTo(176, 196, 176, 168);
+      const g = c.createLinearGradient(176, 160, 224, 216); g.addColorStop(0, '#e8b4a6'); g.addColorStop(0.5, '#a2a7b1'); g.addColorStop(1, '#6e737e');
+      c.fillStyle = g; c.fill(); c.strokeStyle = '#4a4e58'; c.lineWidth = 2.5; c.stroke();
+      if (ab > 0) elip(c, 200, 214 + ab * 5, 14, 3 + ab * 5, '#e86a82', '#4a4e58', 0, 2);
+      circ(c, 192, 170, 2.5, '#4a4e58'); circ(c, 208, 170, 2.5, '#4a4e58');
+      elip(c, 192, 176, 6, 3, '#ffffff88');
     },
     pico: true,
   },
   hamster: {
-    nombre: 'Hámster', emoji: '🐹', piel: '#efa457', ojo: { x: 50, y: 152, r: 17, tipo: 'boton' }, boca: 222,
-    atras(c) {
-      elip(c, 200, 292, 118, 60, '#efa457', OL);
-      for (const s of [-1, 1]) { circ(c, 200 + s * 78, 86, 28, '#efa457', OL); circ(c, 200 + s * 78, 88, 15, '#f2b4b0'); }
+    nombre: 'Hámster', emoji: '🐹', piel: '#ea9a43', fondo: ['#139a8e', '#83dccf'],
+    ojo: { x: 50, y: 142, r: 24, iris: '#3a2010' }, nariz: { y: 182, w: 18, h: 13, c: '#f2a0aa' }, boca: 194, ceja: '#a8611c',
+    atras(c, t, est) {
+      peludo(c, 200, 300, 122, 72, '#ea9a43');
+      peludo(c, 200, 310, 80, 60, '#fff4e6', { tufo: 0.04, sinMechones: true, lw: 1.5, borde: '#e8d6c0' });
+      for (const s of [-1, 1]) { const o = est.oreja * s > 0 ? 6 * est.oreja * s : 0; peludo(c, 200 + s * 84, 64 - o, 30, 30, '#ea9a43', { tufo: 0.03 }); circ(c, 200 + s * 84, 66 - o, 17, '#f5b2b0'); }
     },
     cabeza(c, t, est) {
-      const inf = est.comiendo ? 12 : 0;
-      elip(c, 200, 172, 118 + inf, 100, '#efa457', OL);
-      c.save(); c.beginPath(); c.ellipse(200, 172, 116 + inf, 98, 0, 0, Math.PI * 2); c.clip();
-      elip(c, 200, 236, 92 + inf, 58, '#fff3e3'); elip(c, 200, 150, 22, 50, '#fff3e3');
+      const inf = est.comiendo ? 14 : 0;
+      peludo(c, 200, 154, 122 + inf, 104, '#ea9a43', { tufo: 0.05 });
+      c.save(); c.beginPath(); c.ellipse(200, 154, 120 + inf, 102, 0, 0, Math.PI * 2); c.clip();
+      elip(c, 200, 222, 100 + inf, 62, '#fff4e6'); elip(c, 200, 128, 20, 56, '#fff4e6');
       c.restore();
     },
-    adelante(c) {
-      elip(c, 200, 202, 9, 6, '#ee9aa2', OL);
-      bigotes(c, 170, 208, -1, '#8a5a30'); bigotes(c, 230, 208, 1, '#8a5a30');
-      for (const s of [-1, 1]) { elip(c, 200 + s * 22, 282, 16, 11, '#f7c2c0', OL); }
+    frente(c, t, est) {
+      bigotes(c, 166, 190, -1, '#8a5a30', 60); bigotes(c, 234, 190, 1, '#8a5a30', 60);
+      if (!est.comiendo) {   // semilla de girasol entre las patitas
+        c.save(); c.translate(200, 258 + Math.sin(t / 600) * 2); c.rotate(-0.15);
+        elip(c, 0, 0, 13, 28, '#2a2a2e', '#111', 0, 2); for (const d of [-6, 0, 6]) linea(c, [d, -24, d * 0.8, 24], '#d8d8de', 1.6); c.restore();
+      }
+      for (const s of [-1, 1]) peludo(c, 200 + s * 20, 266, 18, 14, '#f8c7c2', { tufo: 0.03, sinMechones: true, rot: s * -0.4 });
     },
   },
   huron: {
-    nombre: 'Hurón', emoji: '🦦', piel: '#f2e8d8', ojo: { x: 44, y: 156, r: 16, tipo: 'boton' }, boca: 228,
-    atras(c) {
-      elip(c, 200, 292, 108, 60, '#5a4a40', OL);
-      for (const s of [-1, 1]) { circ(c, 200 + s * 84, 90, 26, '#e9dcc6', OL); circ(c, 200 + s * 84, 92, 13, '#c9a9a0'); }
+    nombre: 'Hurón', emoji: '🦦', piel: '#f2e8d8', fondo: ['#6a3cc4', '#ba98f2'],
+    ojo: { x: 48, y: 146, r: 24, iris: '#4a2a14' }, nariz: { y: 188, w: 28, h: 18, c: '#f2a0aa' }, boca: 204, ceja: '#3a2c26',
+    atras(c, t, est) {
+      peludo(c, 200, 300, 112, 72, '#3e322c');
+      c.beginPath(); c.moveTo(118, 244); c.quadraticCurveTo(200, 268, 282, 244); c.lineTo(214, 296); c.lineTo(186, 296); c.closePath();
+      c.fillStyle = '#d32f2f'; c.fill(); c.strokeStyle = '#8a1a1a'; c.lineWidth = 2.5; c.stroke();
+      linea(c, [130, 248, 186, 262], '#b71c1c', 2); linea(c, [270, 248, 214, 262], '#b71c1c', 2);
+      for (const s of [-1, 1]) { const o = est.oreja * s > 0 ? 5 * est.oreja * s : 0; peludo(c, 200 + s * 88, 76 - o, 28, 26, '#efe3cf', { tufo: 0.03 }); circ(c, 200 + s * 88, 78 - o, 14, '#d9aaa6'); }
     },
     cabeza(c) {
-      elip(c, 200, 172, 100, 104, '#f2e8d8', OL);
-      c.save(); c.beginPath(); c.ellipse(200, 172, 98, 102, 0, 0, Math.PI * 2); c.clip();
-      for (const s of [-1, 1]) { elip(c, 200 + s * 56, 160, 50, 28, '#5a4a40', null, s * 0.35); elip(c, 200 + s * 110, 230, 40, 90, '#8a7666'); }
-      trazo(c, [200, 70, 200, 140], '#5a4a40', 0);
+      peludo(c, 200, 156, 108, 108, '#f2e8d8', { tufo: 0.045 });
+      c.save(); c.beginPath(); c.ellipse(200, 156, 106, 106, 0, 0, Math.PI * 2); c.clip();
+      for (const s of [-1, 1]) { elip(c, 200 + s * 56, 146, 56, 30, '#4a3a33', null, s * 0.3); elip(c, 200 + s * 118, 220, 44, 96, '#6a5648'); }
+      linea(c, [200, 54, 200, 120], '#6a5648', 10);
       c.restore();
     },
-    adelante(c) { elip(c, 200, 206, 13, 9, '#e8a0a6', OL); trazo(c, [200, 215, 200, 222], OL, 3); bigotes(c, 176, 214, -1, '#5a4a40'); bigotes(c, 224, 214, 1, '#5a4a40'); },
+    frente(c) { bigotes(c, 172, 196, -1, '#3a2c26', 66); bigotes(c, 228, 196, 1, '#3a2c26', 66); },
+    lengua: true,
   },
   erizo: {
-    nombre: 'Erizo', emoji: '🦔', piel: '#f2dcb8', ojo: { x: 40, y: 168, r: 15, tipo: 'boton' }, boca: 232,
+    nombre: 'Erizo', emoji: '🦔', piel: '#f1dbb6', fondo: ['#4a9a26', '#acdc70'],
+    ojo: { x: 44, y: 158, r: 23, iris: '#2a1a10' }, nariz: { y: 198, w: 24, h: 18, c: '#2a1a14' }, boca: 214, ceja: '#8a6440',
     atras(c, t, est) {
-      const er = est.enojada || est.sorpresa ? 1.15 : 1;
-      c.save(); c.translate(200, 175); c.scale(er, er);
-      for (let i = 0; i < 26; i++) {
-        const a = Math.PI * (0.95 + i * 1.1 / 25), r1 = 92, r2 = 150 + (i % 2) * 14;
-        const b = a - 0.09, d = a + 0.09;
-        trazo(c, [Math.cos(b) * r1, Math.sin(b) * r1, Math.cos(a) * r2, Math.sin(a) * r2, Math.cos(d) * r1, Math.sin(d) * r1], OL, 3, true, i % 2 ? '#7a5634' : '#9a7448');
+      const er = est.enojada || est.sorpresa ? 1.12 : 1 + Math.sin(t / 900) * 0.01;
+      c.save(); c.translate(200, 168); c.scale(er, er);
+      for (let capa = 0; capa < 2; capa++) for (let i = 0; i < 30; i++) {
+        const a = Math.PI * (0.92 + i * 1.16 / 29) + capa * 0.05, r1 = 88, r2 = 150 + ((i + capa) % 2) * 16 - capa * 14;
+        const b = a - 0.07, d = a + 0.07;
+        linea(c, [Math.cos(b) * r1, Math.sin(b) * r1, Math.cos(a) * r2, Math.sin(a) * r2, Math.cos(d) * r1, Math.sin(d) * r1], '#4a321c', 1.5, true, capa ? '#6e4c2c' : '#8f6a42');
+        linea(c, [Math.cos(a) * (r2 - 18), Math.sin(a) * (r2 - 18), Math.cos(a) * r2, Math.sin(a) * r2], '#f3e2c0', 3);
       }
-      elip(c, 0, 0, 140, 118, '#8a6440', OL);
+      elip(c, 0, 0, 140, 120, '#7a5634', '#4a321c', 0, 2.5);
       c.restore();
-      elip(c, 200, 296, 112, 56, '#8a6440', OL);
-      for (const s of [-1, 1]) circ(c, 200 + s * 86, 110, 18, '#e8c9a0', OL);
+      peludo(c, 200, 304, 114, 62, '#7a5634', { tufo: 0.06 });
+      for (const s of [-1, 1]) { peludo(c, 200 + s * 82, 100, 20, 18, '#e8c79a', { tufo: 0.02 }); circ(c, 200 + s * 82, 101, 10, '#d9a09a'); }
     },
-    cabeza(c) { elip(c, 200, 188, 92, 82, '#f2dcb8', OL); },
-    adelante(c) { circ(c, 200, 212, 11, '#2a1a12'); elip(c, 196, 208, 4, 3, '#ffffffaa'); },
+    cabeza(c) { peludo(c, 200, 178, 98, 86, '#f1dbb6', { tufo: 0.05 }); },
+    frente(c) { for (const s of [-1, 1]) pata(c, 200 + s * 58, 272, '#f2b8b0', s * 0.2); },
   },
   gecko: {
-    nombre: 'Gecko', emoji: '🦎', piel: '#f3c443', ojo: { x: 58, y: 142, r: 26, tipo: 'reptil', iris: '#d9a43a' }, boca: 218,
-    atras(c) { elip(c, 200, 294, 120, 58, '#f3c443', OL); },
+    nombre: 'Gecko', emoji: '🦎', piel: '#f5c632', fondo: ['#1a6fc6', '#83c6f2'],
+    ojo: { x: 62, y: 128, r: 33, iris: '#5a3410', aro: '#f0b42c' }, boca: 196, ceja: '#b8860b',
+    atras(c) {
+      peludo(c, 200, 300, 124, 66, '#f5c632', { tufo: 0 });
+      for (const s of [-1, 1]) { c.save(); c.translate(200 + s * 110, 276); c.rotate(s * 0.3); peludo(c, 0, 0, 26, 18, '#f5c632', { tufo: 0 }); for (const d of [-14, -4, 6, 16]) circ(c, d * s, 14, 6, '#f8d65a', '#b8860b', 1.5); c.restore(); }
+    },
     cabeza(c) {
-      c.beginPath(); c.moveTo(80, 190); c.quadraticCurveTo(70, 90, 200, 84); c.quadraticCurveTo(330, 90, 320, 190); c.quadraticCurveTo(300, 260, 200, 262); c.quadraticCurveTo(100, 260, 80, 190);
-      c.fillStyle = '#f3c443'; c.fill(); c.strokeStyle = OL; c.lineWidth = LW; c.stroke();
+      c.beginPath(); c.moveTo(74, 170); c.quadraticCurveTo(60, 70, 200, 64); c.quadraticCurveTo(340, 70, 326, 170); c.quadraticCurveTo(306, 252, 200, 254); c.quadraticCurveTo(94, 252, 74, 170);
+      c.fillStyle = gradPiel(c, 200, 160, 140, '#f5c632'); c.fill(); c.strokeStyle = '#8a6208'; c.lineWidth = 3; c.stroke();
       c.save(); c.clip();
-      const sp = [[150, 100], [235, 105], [200, 120], [120, 210], [280, 215], [170, 240], [235, 245], [300, 160], [100, 160], [260, 125]];
-      for (const [x, y] of sp) { circ(c, x, y, 9, '#5a3e1a'); }
-      elip(c, 200, 258, 110, 40, '#f8e7b0');
+      for (const [x, y, r] of [[150, 84, 9], [240, 88, 11], [196, 104, 7], [108, 196, 10], [292, 200, 9], [160, 232, 8], [246, 236, 9], [306, 140, 8], [92, 140, 9], [262, 112, 6], [128, 112, 6]]) circ(c, x, y, r, '#5c3a12');
+      elip(c, 200, 252, 120, 40, '#fae49a');
       c.restore();
     },
-    adelante(c) { circ(c, 190, 192, 3, OL); circ(c, 210, 192, 3, OL); },
-    sonrisaFija: true,
+    frente(c) { circ(c, 188, 168, 3, '#6a4a0a'); circ(c, 212, 168, 3, '#6a4a0a'); },
+    sonrisaAncha: true, lengua: true,
   },
   ajolote: {
-    nombre: 'Ajolote', emoji: '🩷', piel: '#f7b9c6', ojo: { x: 66, y: 160, r: 15, tipo: 'boton' }, boca: 214,
+    nombre: 'Ajolote', emoji: '🩷', piel: '#f6b3c3', fondo: ['#0e8db2', '#86dbec'],
+    ojo: { x: 66, y: 150, r: 20, iris: '#1a1012' }, boca: 196, ceja: '#d97a94',
     atras(c, t) {
-      elip(c, 200, 294, 112, 56, '#f7b9c6', OL);
+      peludo(c, 200, 300, 116, 64, '#f6b3c3', { tufo: 0 });
+      for (const s of [-1, 1]) pata(c, 200 + s * 86, 284, '#f6b3c3', s * 0.4);
       for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
-        c.save(); c.translate(200 + s * 104, 140 + k * 26); c.rotate(s * (-0.7 + k * 0.45) + Math.sin(t / 600 + k) * 0.06);
-        c.beginPath(); c.moveTo(0, 0); c.lineTo(s * 70, -8); c.strokeStyle = '#d94a76'; c.lineWidth = 9; c.lineCap = 'round'; c.stroke();
-        for (let j = 1; j < 7; j++) { const x = s * j * 10; trazo(c, [x, -6, x + s * 6, -20], '#ee6f97', 4); trazo(c, [x, -2, x + s * 6, 12], '#ee6f97', 4); }
+        c.save(); c.translate(200 + s * 112, 110 + k * 30); c.rotate(s * (-0.75 + k * 0.42) + Math.sin(t / 600 + k) * 0.07);
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(s * 74, -6); c.strokeStyle = '#d63f72'; c.lineWidth = 10; c.lineCap = 'round'; c.stroke();
+        for (let j = 1; j < 8; j++) { const x = s * j * 9.5; curva(c, x, -5, x + s * 3, -16, x + s * 8, -24, '#f0709a', 4); curva(c, x, -1, x + s * 3, 10, x + s * 8, 18, '#f0709a', 4); }
         c.restore();
       }
     },
     cabeza(c) {
-      elip(c, 200, 170, 128, 92, '#f7b9c6', OL);
-      c.save(); c.globalAlpha = 0.5; for (const [x, y] of [[150, 110], [250, 112], [200, 98], [130, 200], [270, 200]]) circ(c, x, y, 4, '#e98aa2'); c.restore();
+      peludo(c, 200, 160, 134, 96, '#f6b3c3', { tufo: 0 });
+      c.save(); c.globalAlpha = 0.45; for (const [x, y] of [[150, 98], [250, 100], [200, 84], [124, 196], [276, 196], [180, 110], [226, 116]]) circ(c, x, y, 3.5, '#e07894'); c.restore();
     },
-    adelante() { },
-    sonrisaFija: true,
+    frente() { },
+    sonrisaAncha: true,
   },
 };
 const ESPECIE_ORDEN = ['perro', 'gato', 'conejo', 'cobayo', 'cacatua', 'hamster', 'huron', 'erizo', 'gecko', 'ajolote'];
 
-// ---------- ojos ----------
-// v: abierto | feliz | cerrado | x | corazon | estrella | espiral | dinero | apretado | sorpresa
+// ---------- ojos brillantes ----------
+// v: abierto | sorpresa | suplica | feliz | contento | cerrado | apretado | x | corazon | estrella | espiral | dinero
 function ojoC(c, cx, cy, r, sp, v, o) {
-  const tipo = sp.ojo.tipo;
-  if (v === 'feliz') { c.beginPath(); c.arc(cx, cy + r * 0.35, r * 0.85, Math.PI * 1.1, Math.PI * 1.9); c.strokeStyle = OL; c.lineWidth = 6; c.lineCap = 'round'; c.stroke(); return; }
-  if (v === 'cerrado') { c.beginPath(); c.arc(cx, cy - r * 0.3, r * 0.8, Math.PI * 0.15, Math.PI * 0.85); c.strokeStyle = OL; c.lineWidth = 5; c.lineCap = 'round'; c.stroke(); return; }
-  if (v === 'apretado') { const s = o.lado; trazo(c, [cx - s * r * 0.8, cy - r * 0.6, cx + s * r * 0.5, cy, cx - s * r * 0.8, cy + r * 0.6], OL, 6); return; }
-  if (v === 'x') { trazo(c, [cx - r * 0.6, cy - r * 0.6, cx + r * 0.6, cy + r * 0.6], OL, 6); trazo(c, [cx - r * 0.6, cy + r * 0.6, cx + r * 0.6, cy - r * 0.6], OL, 6); return; }
-  if (v === 'corazon') { corazonC(c, cx, cy, r * (1 + Math.sin(o.t / 110) * 0.12), '#ff4f7b'); return; }
-  if (v === 'estrella') { estrellaC(c, cx, cy, r * 1.2, '#ffd84a', o.t / 400 * o.lado); return; }
-  if (v === 'espiral') {
-    c.beginPath(); for (let i = 0; i < 60; i++) { const a = i * 0.32 * o.lado + o.t / 150 * o.lado, rr = 1 + i * r / 60; c.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); }
-    c.strokeStyle = OL; c.lineWidth = 3.5; c.stroke(); return;
+  const os = '#2a1610';
+  if (v === 'feliz' || v === 'contento') {
+    c.beginPath(); c.arc(cx, cy + r * 0.45, r * 0.85, Math.PI * 1.12, Math.PI * 1.88); c.strokeStyle = os; c.lineWidth = 6; c.lineCap = 'round'; c.stroke();
+    if (v === 'contento') { const s = o.lado; curva(c, cx + s * r * 0.75, cy + r * 0.05, cx + s * r * 0.95, cy - r * 0.12, cx + s * r * 1.08, cy - r * 0.08, os, 3); }
+    return;
   }
-  if (v === 'dinero') { circ(c, cx, cy, r * 1.05, '#ffd84a', OL); c.fillStyle = '#7a5a00'; c.font = 'bold ' + (r * 1.4 | 0) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', cx, cy + 2); return; }
-  const ab = Math.max(0.08, o.abierto);
-  const ry = r * ab * (v === 'sorpresa' ? 1.15 : 1), rx = r * (v === 'sorpresa' ? 1.15 : 1);
+  if (v === 'cerrado') { c.beginPath(); c.arc(cx, cy - r * 0.25, r * 0.8, Math.PI * 0.18, Math.PI * 0.82); c.strokeStyle = os; c.lineWidth = 5; c.lineCap = 'round'; c.stroke(); const s = o.lado; curva(c, cx + s * r * 0.7, cy + r * 0.3, cx + s * r * 0.9, cy + r * 0.45, cx + s * r * 1.0, cy + r * 0.38, os, 2.5); return; }
+  if (v === 'apretado') { const s = o.lado; linea(c, [cx - s * r * 0.8, cy - r * 0.55, cx + s * r * 0.5, cy, cx - s * r * 0.8, cy + r * 0.55], os, 6); return; }
+  if (v === 'x') { linea(c, [cx - r * 0.55, cy - r * 0.55, cx + r * 0.55, cy + r * 0.55], os, 6); linea(c, [cx - r * 0.55, cy + r * 0.55, cx + r * 0.55, cy - r * 0.55], os, 6); return; }
+  if (v === 'corazon') { corazonC(c, cx, cy, r * (1 + Math.sin(o.t / 110) * 0.12), '#ff3d6e'); return; }
+  if (v === 'estrella') { estrellaC(c, cx, cy, r * 1.25, '#ffd84a', o.t / 400 * o.lado); return; }
+  if (v === 'espiral') { c.beginPath(); for (let i = 0; i < 60; i++) { const a = i * 0.32 * o.lado + o.t / 150 * o.lado, rr = 1 + i * r / 60; c.lineTo(cx + rr * Math.cos(a), cy + rr * Math.sin(a)); } c.strokeStyle = os; c.lineWidth = 3.5; c.stroke(); return; }
+  if (v === 'dinero') { circ(c, cx, cy, r * 1.05, '#ffd84a', '#8a5a00'); c.fillStyle = '#7a5a00'; c.font = 'bold ' + (r * 1.4 | 0) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('$', cx, cy + 2); return; }
+  const grande = v === 'sorpresa' ? 1.12 : (v === 'suplica' ? 1.1 : 1);
+  const ab = Math.max(0.07, o.abierto);
+  const rx = r * 0.9 * grande, ry = r * 1.04 * grande * ab;
   c.save();
-  if (tipo === 'boton') {
-    elip(c, cx + o.px * 0.25 * r, cy + o.py * 0.25 * r, rx * 0.85, ry, '#1d1410');
-    if (ab > 0.3) { circ(c, cx + o.px * 0.25 * r - rx * 0.3, cy + o.py * 0.2 * r - ry * 0.35, r * 0.28, '#fff'); circ(c, cx + o.px * 0.25 * r + rx * 0.25, cy + o.py * 0.2 * r + ry * 0.25, r * 0.12, '#fff'); }
-  } else {
-    elip(c, cx, cy, rx, ry, '#ffffff', OL);
-    c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.clip();
-    const ir = r * (v === 'sorpresa' ? 0.38 : 0.68), px = cx + o.px * r * 0.35, py = cy + o.py * r * 0.3;
-    circ(c, px, py, ir, sp.ojo.iris || '#4a3020');
-    if (tipo === 'reptil' && v !== 'sorpresa') elip(c, px, py, ir * 0.22, ir * 0.85, '#1d1410');
-    else circ(c, px, py, ir * 0.55, '#1d1410');
-    circ(c, px - ir * 0.35, py - ir * 0.4, ir * 0.3, '#fff'); circ(c, px + ir * 0.35, py + ir * 0.3, ir * 0.13, '#fff');
-  }
+  elip(c, cx, cy, rx, ry, '#ffffff');
+  c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.clip();
+  const ir = r * (v === 'sorpresa' ? 0.55 : 0.8), px = cx + o.px * r * 0.3, py = cy + o.py * r * 0.26 + r * 0.06;
+  const g = c.createRadialGradient(px, py + ir * 0.35, ir * 0.1, px, py, ir);
+  g.addColorStop(0, tono2(sp.ojo.iris, 0.45)); g.addColorStop(0.7, sp.ojo.iris); g.addColorStop(1, tono2(sp.ojo.iris, -0.55));
+  circ(c, px, py, ir, g);
+  if (sp.ojo.aro) circ(c, px, py, ir, null, sp.ojo.aro, 3);
+  const pu = ir * (v === 'sorpresa' ? 0.35 : (o.dilata ? 0.62 : 0.5));
+  circ(c, px, py, pu, '#140a06');
+  elip(c, px - ir * 0.38, py - ir * 0.42, ir * 0.34, ir * 0.28, '#ffffff');
+  circ(c, px + ir * 0.36, py + ir * 0.34, ir * 0.13, '#ffffff');
+  if (o.brillo || v === 'suplica') { estrellaC(c, px + ir * 0.3, py - ir * 0.45, ir * 0.18, '#ffffff', 0); elip(c, px, py + ir * 0.62, ir * 0.55, ir * 0.12, '#ffffff66'); }
   c.restore();
-  if (o.parpado > 0) {         // parpado de arriba (sueno, aburrida, enojada)
-    c.save(); c.beginPath(); c.ellipse(cx, cy, rx + 3, (tipo === 'boton' ? ry : ry) + 3, 0, 0, Math.PI * 2); c.clip();
+  if (o.parpado > 0) {
+    c.save(); c.beginPath(); c.ellipse(cx, cy, rx + 2, ry + 2, 0, 0, Math.PI * 2); c.clip();
     c.translate(cx, cy); c.rotate(o.angulo || 0);
-    c.fillStyle = sp.piel; c.fillRect(-rx - 12, -ry - 12, rx * 2 + 24, (ry * 2 + 12) * o.parpado + 6);
+    const hp = (ry * 2 + 10) * o.parpado;
+    c.fillStyle = sp.piel; c.fillRect(-rx - 14, -ry - 14, rx * 2 + 28, hp + 10);
     c.restore();
-    c.save(); c.translate(cx, cy); c.rotate(o.angulo || 0);
-    trazo(c, [-rx - 2, -ry + (ry * 2 + 12) * o.parpado - 6, rx + 2, -ry + (ry * 2 + 12) * o.parpado - 6], OL, 4);
-    c.restore();
+    c.save(); c.translate(cx, cy); c.rotate(o.angulo || 0); linea(c, [-rx, -ry + (ry * 2 + 10) * o.parpado - 4, rx, -ry + (ry * 2 + 10) * o.parpado - 4], os, 4); c.restore();
+  } else {
+    c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.08, Math.PI * 1.92); c.strokeStyle = os; c.lineWidth = 4.5; c.stroke();
+    const s = o.lado; curva(c, cx + s * rx * 0.82, cy - ry * 0.55, cx + s * rx * 1.05, cy - ry * 0.75, cx + s * rx * 1.15, cy - ry * 0.68, os, 3);
   }
+  c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, Math.PI * 0.2, Math.PI * 0.8); c.strokeStyle = '#2a161055'; c.lineWidth = 2; c.stroke();
+}
+function cejaC(c, cx, cy, lado, ang, alto, color) {
+  // ang > 0: preocupada (la punta de adentro sube); ang < 0: enojada (baja)
+  const xi = cx - lado * 4, xo = cx + lado * 22;
+  c.save(); c.globalAlpha = 0.9;
+  curva(c, xi, cy - alto - ang * 9, (xi + xo) / 2, cy - alto - 5, xo, cy - alto + ang * 4, color, 5.5);
+  c.restore();
 }
 // ---------- bocas ----------
-function bocaC(c, x, y, v, sp, t) {
+function bocaC(c, x, y, v, sp, t, lenguaFuera) {
   if (sp.pico) return;
-  const ancho = sp.sonrisaFija ? 1.6 : 1;
+  const an = sp.sonrisaAncha ? 1.7 : 1, os = '#3a1a12';
+  const gato = () => { c.beginPath(); c.moveTo(x - 15 * an, y - 3); c.quadraticCurveTo(x - 7 * an, y + 9, x, y); c.quadraticCurveTo(x + 7 * an, y + 9, x + 15 * an, y - 3); c.strokeStyle = os; c.lineWidth = 3.5; c.lineCap = 'round'; c.stroke(); };
+  const abierta = (h, w, lengua) => {
+    c.beginPath(); c.moveTo(x - w * an, y - 2); c.quadraticCurveTo(x, y + h * 1.6, x + w * an, y - 2); c.quadraticCurveTo(x, y + 4, x - w * an, y - 2); c.closePath();
+    c.fillStyle = '#7a1e2a'; c.fill(); c.strokeStyle = os; c.lineWidth = 3.5; c.stroke();
+    c.save(); c.clip(); elip(c, x, y + h * 0.95, w * 0.62 * an, h * 0.5, '#f0728c'); c.restore();
+    if (lengua && sp.lengua) { const g = c.createLinearGradient(x, y, x, y + h * 1.6); g.addColorStop(0, '#f27a92'); g.addColorStop(1, '#e0506e'); c.beginPath(); c.ellipse(x, y + h * 0.95, 14, h * 0.75, 0, 0, Math.PI); c.fillStyle = g; c.fill(); c.strokeStyle = os; c.lineWidth = 2.5; c.stroke(); linea(c, [x, y + h * 0.75, x, y + h * 1.4], '#c04060', 2); }
+  };
   switch (v) {
-    case 'gato':        // la "w" tierna
-      c.beginPath(); c.moveTo(x - 16 * ancho, y - 4); c.quadraticCurveTo(x - 8 * ancho, y + 9, x, y); c.quadraticCurveTo(x + 8 * ancho, y + 9, x + 16 * ancho, y - 4);
-      c.strokeStyle = OL; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(); break;
-    case 'sonrisa':
-      c.beginPath(); c.moveTo(x - 22 * ancho, y - 4); c.quadraticCurveTo(x, y + 22, x + 22 * ancho, y - 4); c.strokeStyle = OL; c.lineWidth = 4.5; c.lineCap = 'round'; c.stroke(); break;
-    case 'grande': case 'risa': {
-      const h = v === 'risa' ? 30 + Math.sin(t / 60) * 4 : 26;
-      c.beginPath(); c.moveTo(x - 26 * ancho, y - 4); c.quadraticCurveTo(x, y + h * 1.5, x + 26 * ancho, y - 4); c.closePath();
-      c.fillStyle = '#8a2a36'; c.fill(); c.strokeStyle = OL; c.lineWidth = 4; c.stroke();
-      c.save(); c.clip(); elip(c, x, y + h * 0.75, 16, 10, '#f27a92'); c.restore();
-      if (sp.lengua && v === 'grande') { elip(c, x, y + h * 0.8, 13, 16, '#f27a92', OL); trazo(c, [x, y + h * 0.55, x, y + h * 0.95], '#d05a72', 2.5); }
-      break;
-    }
-    case 'o': elip(c, x, y + 6, 9, 11, '#8a2a36', OL); break;
-    case 'oChica': elip(c, x, y + 4, 6, 6, '#8a2a36', OL); break;
-    case 'triste': c.beginPath(); c.moveTo(x - 18, y + 10); c.quadraticCurveTo(x, y - 6, x + 18, y + 10); c.strokeStyle = OL; c.lineWidth = 4.5; c.lineCap = 'round'; c.stroke(); break;
-    case 'enojo':
-      trazo(c, [x - 20, y + 8, x - 10, y, x, y + 8, x + 10, y, x + 20, y + 8], OL, 4); break;
-    case 'ondas':
-      c.beginPath(); for (let i = 0; i <= 20; i++) c.lineTo(x - 20 + i * 2, y + 4 + Math.sin(i * 0.9 + t / 200) * 4); c.strokeStyle = OL; c.lineWidth = 4; c.stroke(); break;
-    case 'come': {
-      const ab = (fl(t / 200) % 2) ? 10 : 2;
-      elip(c, x, y + 4, 14, ab, '#8a2a36', OL); break;
-    }
-    case 'habla': elip(c, x, y + 4, 10, 3 + (fl(t / 70) % 4) * 2.5, '#8a2a36', OL); break;
-    default: trazo(c, [x - 10, y + 2, x + 10, y + 2], OL, 4);
+    case 'gato': gato(); break;
+    case 'sonrisa': if (sp.hocicoGato) gato(); else { c.beginPath(); c.moveTo(x - 20 * an, y - 3); c.quadraticCurveTo(x, y + 16, x + 20 * an, y - 3); c.strokeStyle = os; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(); } break;
+    case 'abierta': abierta(20, 20, true); break;
+    case 'grande': abierta(26, 26, true); break;
+    case 'risa': abierta(28 + Math.sin(t / 60) * 4, 28, false); break;
+    case 'bostezo': elip(c, x, y + 14, 16 * an, 22, '#7a1e2a', os, 0, 3.5); elip(c, x, y + 26, 10, 7, '#f0728c'); break;
+    case 'o': elip(c, x, y + 8, 10, 12, '#7a1e2a', os, 0, 3); break;
+    case 'oChica': elip(c, x, y + 5, 6, 6, '#7a1e2a', os, 0, 3); break;
+    case 'triste': c.beginPath(); c.moveTo(x - 16, y + 10); c.quadraticCurveTo(x, y - 4, x + 16, y + 10); c.strokeStyle = os; c.lineWidth = 4; c.lineCap = 'round'; c.stroke(); break;
+    case 'puchero': c.beginPath(); c.moveTo(x - 9, y + 6); c.quadraticCurveTo(x, y - 2, x + 9, y + 6); c.strokeStyle = os; c.lineWidth = 4; c.stroke(); elip(c, x, y + 3, 5, 3, '#e07a8a'); break;
+    case 'enojo': linea(c, [x - 18, y + 8, x - 9, y + 1, x, y + 8, x + 9, y + 1, x + 18, y + 8], os, 4); break;
+    case 'ondas': c.beginPath(); for (let i = 0; i <= 20; i++) c.lineTo(x - 18 + i * 1.8, y + 4 + Math.sin(i * 0.9 + t / 200) * 3.5); c.strokeStyle = os; c.lineWidth = 3.5; c.stroke(); break;
+    case 'come': { const ab = (fl(t / 180) % 2) ? 12 : 3; elip(c, x, y + 5, 14 * an, ab, '#7a1e2a', os, 0, 3); break; }
+    case 'habla': { const h = 4 + (fl(t / 70) % 4) * 3; elip(c, x, y + 5, 11 * an, h, '#7a1e2a', os, 0, 3); elip(c, x, y + 5 + h * 0.5, 7, h * 0.35, '#f0728c'); break; }
+    default: linea(c, [x - 9, y + 3, x + 9, y + 3], os, 3.5);
   }
-  if (sp.dientes && (v === 'gato' || v === 'sonrisa' || v === 'neutra')) { rrect(c, x - 9, y + 4, 18, 14, 3, '#fff', OL, 3); trazo(c, [x, y + 5, x, y + 17], OL, 2); }
+  if (lenguaFuera && (v === 'sonrisa' || v === 'gato')) { elip(c, x + 3, y + 9, 8, 9, '#f0728c', os, 0, 2.5); linea(c, [x + 3, y + 3, x + 3, y + 13], '#c04060', 1.5); }
+  if (sp.dientes && (v === 'sonrisa' || v === 'gato' || v === 'abierta' || v === 'grande')) { rrect(c, x - 9, y + 2, 18, 15, 3, '#ffffff', os, 2.5); linea(c, [x, y + 3, x, y + 16], os, 1.5); }
+}
+
+// ---------- gestos de vida (orejas, olfateo, ladeo, lengüita...) ----------
+const VIVO = { oreja: 0, orejaFin: 0, orejaProx: 0, orejaLado: 1, olf: 0, olfFin: 0, olfProx: 0, ladeo: 0, ladeoFin: 0, ladeoProx: 0, ladeoLado: 1, blep: 0, blepProx: 0, sonrisaFin: 0, sonrisaProx: 0, corazones: [], tCor: 0 };
+function vidaAnimal(now, m) {
+  const V = VIVO, quieta = m === M_SLEEPING;
+  if (!V.orejaProx) { V.orejaProx = now + 2500; V.olfProx = now + 4000; V.ladeoProx = now + 9000; V.blepProx = now + 20000; V.sonrisaProx = now + 7000; }
+  if (!quieta && now > V.orejaProx) { V.orejaProx = now + random(2500, 7000); V.orejaFin = now + 450; V.orejaLado = random(2) ? 1 : -1; }
+  V.oreja = now < V.orejaFin ? V.orejaLado * Math.abs(Math.sin((V.orejaFin - now) / 450 * Math.PI * 3)) : 0;
+  if (!quieta && now > V.olfProx) { V.olfProx = now + random(5000, 12000); V.olfFin = now + 900; }
+  V.olf = now < V.olfFin ? Math.sin(now / 45) * 2.5 : 0;
+  if (!quieta && m === M_NORMAL && now > V.ladeoProx) { V.ladeoProx = now + random(12000, 26000); V.ladeoFin = now + 2200; V.ladeoLado = random(2) ? 1 : -1; }
+  const k = V.ladeoFin > now ? Math.min(1, (V.ladeoFin - now) / 400, (2200 - (V.ladeoFin - now)) / 400) : 0;
+  V.ladeo = Math.max(0, k) * 0.16 * V.ladeoLado;
+  if (!quieta && m === M_NORMAL && now > V.blepProx) { V.blepProx = now + random(25000, 60000); V.blep = now + 1600; }
+  if (!quieta && m === M_NORMAL && now > V.sonrisaProx) { V.sonrisaProx = now + random(8000, 20000); V.sonrisaFin = now + 1800; }
+  V.corazones = V.corazones.filter(h => now - h.t < 1800);
+}
+function corazonesMimo(now) {
+  if (now - VIVO.tCor < 280 || VIVO.corazones.length >= 6) return;
+  VIVO.tCor = now; VIVO.corazones.push({ t: now, x: 120 + random(0, 160), s: random(8, 14) });
 }
 
 // ---------- fondo y extras ----------
-function fondoC(c, now, m) {
-  const h = new Date().getHours();
-  const noche = (h >= 20 || h < 7) || m === M_SLEEPING;
+function fondoC(c, now, m, sp) {
   const g = c.createLinearGradient(0, 0, 0, CH);
-  if (P.luzApagada && m === M_SLEEPING) { g.addColorStop(0, '#05051a'); g.addColorStop(1, '#141030'); }
-  else if (noche) { g.addColorStop(0, '#1c1a5e'); g.addColorStop(1, '#3b2f7a'); }
-  else { g.addColorStop(0, '#8fd8ff'); g.addColorStop(1, '#d7f1ff'); }
+  g.addColorStop(0, sp.fondo[0]); g.addColorStop(1, sp.fondo[1]);
   c.fillStyle = g; c.fillRect(0, 0, CW, CH);
-  if (noche) { c.fillStyle = '#fff6'; for (let i = 0; i < 14; i++) { const x = (i * 97) % CW, y = (i * 53) % 120; circ(c, x, y, 1.5 + (i % 3 === 0 && fl(now / 600 + i) % 2 ? 1 : 0), '#ffffffaa'); } circ(c, 52, 44, 20, '#fff4c2'); circ(c, 62, 38, 18, '#262069'); }
-  else { c.save(); c.globalAlpha = 0.85; for (const [x, y, s] of [[60, 50, 1], [330, 70, 0.8]]) { const dx = (now / 120) % (CW + 120) - 60; elip(c, (x + dx) % (CW + 100) - 50, y, 34 * s, 14 * s, '#ffffff'); elip(c, (x + dx) % (CW + 100) - 30, y - 10 * s, 22 * s, 14 * s, '#ffffff'); } c.restore(); }
-  c.fillStyle = noche ? '#2a2366' : '#9fe08a'; c.fillRect(0, 262, CW, 40);
+  const rg = c.createRadialGradient(200, 150, 20, 200, 150, 220); rg.addColorStop(0, '#ffffff55'); rg.addColorStop(1, '#ffffff00');
+  c.fillStyle = rg; c.fillRect(0, 0, CW, CH);
+  c.save(); c.globalAlpha = 0.18; for (let i = 0; i < 9; i++) circ(c, (i * 131 + now / 90) % (CW + 60) - 30, 30 + (i * 77) % 230, 10 + (i % 4) * 7, '#ffffff'); c.restore();
+  if (P.especie === 'ajolote') for (let i = 0; i < 6; i++) { const y = CH - ((now / 25 + i * 60) % (CH + 20)); circ(c, 30 + i * 64 + Math.sin(now / 400 + i) * 6, y, 5 + i % 3 * 2, '#ffffff33', '#ffffff99', 1.5); }
+  const h = new Date().getHours();
+  const noche = (h >= 21 || h < 7) || m === M_SLEEPING;
+  if (P.luzApagada && m === M_SLEEPING) { c.fillStyle = '#05051aee'; c.fillRect(0, 0, CW, CH); }
+  else if (noche) {
+    c.fillStyle = '#0a0a3a88'; c.fillRect(0, 0, CW, CH);
+    for (let i = 0; i < 14; i++) circ(c, (i * 97) % CW, (i * 53) % 110, 1.5 + (i % 3 === 0 && fl(now / 600 + i) % 2 ? 1 : 0), '#ffffffcc');
+    circ(c, 52, 44, 20, '#fff4c2'); circ(c, 62, 38, 18, tono2(sp.fondo[0], -0.45));
+  }
 }
 function textoBurbuja(c, t) {
   t = String(t); c.font = 'bold 22px "Trebuchet MS",sans-serif';
-  const w = Math.min(CW - 30, c.measureText(t).width + 30), x = (CW - w) / 2, y = 248;
-  rrect(c, x, y, w, 40, 18, '#ffffff', OL, 3.5);
+  const w = Math.min(CW - 30, c.measureText(t).width + 30), x = (CW - w) / 2, y = 250;
+  c.save(); c.shadowColor = '#0006'; c.shadowBlur = 8; c.shadowOffsetY = 3;
+  rrect(c, x, y, w, 40, 18, '#ffffff'); c.restore();
+  rrect(c, x, y, w, 40, 18, null, '#3b2618', 2.5);
   c.fillStyle = '#2a1a10'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, CW / 2, y + 21, w - 20);
 }
 function extrasC(c, now, m) {
-  for (const n of notas) {                                  // notas musicales
+  for (const n of notas) {
     if (!n.on) continue;
     const x = n.x * CW / 128, y = n.y * CH / 64;
-    c.fillStyle = ['#ff4f7b', '#7a5cff', '#2bb3ff'][n.t + (fl(x) % 2)] || '#ff4f7b';
-    c.font = 'bold 30px sans-serif'; c.textAlign = 'center'; c.fillText(n.t ? '♫' : '♪', x, y);
+    c.fillStyle = ['#ff4f7b', '#7a5cff', '#ffd84a'][(n.t + (fl(x) % 3)) % 3];
+    c.font = 'bold 32px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.strokeStyle = '#3b2618'; c.lineWidth = 3; c.strokeText(n.t ? '♫' : '♪', x, y); c.fillText(n.t ? '♫' : '♪', x, y);
   }
-  for (let i = 0; i < P.cacas; i++) {                       // caquitas
-    const x = 30 + i * 42, y = 262;
-    elip(c, x, y, 18, 8, '#7a4a22', OL); elip(c, x, y - 10, 13, 7, '#8a5628', OL); elip(c, x, y - 19, 8, 6, '#9a6232', OL);
-    if (fl(now / 400 + i) % 2) trazo(c, [x - 6, y - 30, x - 2, y - 40, x - 6, y - 48], '#7bc96f', 2.5);
+  for (const h of VIVO.corazones) { const k = (now - h.t) / 1800; c.save(); c.globalAlpha = Math.max(0, 1 - k); corazonC(c, h.x + Math.sin(k * 8) * 8, 200 - k * 150, h.s, '#ff5a86'); c.restore(); }
+  for (let i = 0; i < P.cacas; i++) {
+    const x = 34 + i * 44, y = 282;
+    elip(c, x, y, 19, 8, '#7a4a22', '#3b2010', 0, 2); elip(c, x, y - 10, 14, 7, '#8a5628', '#3b2010', 0, 2); elip(c, x, y - 19, 8, 6, '#9a6232', '#3b2010', 0, 2);
+    if (fl(now / 400 + i) % 2) linea(c, [x - 6, y - 30, x - 2, y - 40, x - 6, y - 48], '#7bc96f', 2.5);
   }
-  if (P.higiene < 30 && !P.dormida) {                       // mosquita
+  if (P.higiene < 30 && !P.dormida) {
     const fx = 200 + Math.cos(now / 420) * 150, fy = 60 + Math.sin(now / 230) * 25;
     circ(c, fx, fy, 4, '#222'); elip(c, fx - 4, fy - 5, 4, 2.5, '#ffffffcc'); elip(c, fx + 4, fy - 5, 4, 2.5, '#ffffffcc');
   }
-  if (alertaOn && fl(now / 500) % 2) { circ(c, 370, 30, 18, '#ff4f4f', OL); c.fillStyle = '#fff'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', 370, 31); }
-  if (!P.dormida && regaloListo() && fl(now / 600) % 2) { rrect(c, 312, 14, 30, 26, 4, '#ff6fb5', OL, 3); trazo(c, [327, 14, 327, 40], '#ffd84a', 5); trazo(c, [312, 25, 342, 25], '#ffd84a', 5); }
-  if (typeof comidaVis !== 'undefined' && comidaVis) {       // la comida que le diste
+  if (alertaOn && fl(now / 500) % 2) { circ(c, 370, 30, 18, '#ff4f4f', '#7a1010'); c.fillStyle = '#fff'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('!', 370, 31); }
+  if (!P.dormida && regaloListo() && fl(now / 600) % 2) { rrect(c, 312, 14, 30, 26, 4, '#ff6fb5', '#7a1040'); linea(c, [327, 14, 327, 40], '#ffd84a', 5); linea(c, [312, 25, 342, 25], '#ffd84a', 5); }
+  if (typeof comidaVis !== 'undefined' && comidaVis) {
     const tam = 90 * (1 - comidaVis.f * 0.85);
     c.font = (tam | 0) + 'px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(['🍎', '🍔', '🍦', '🍲', '🌶️', '🧉'][comidaVis.i] || '🍪', 200, 236);
     for (let k = 0; k < 4; k++) circ(c, 170 + ((now / 7 + k * 23) % 60), 270 - ((now / 9 + k * 11) % 30), 3, '#c98a4a');
+  }
+  if (deseo && !P.dormida && m === M_NORMAL) {
+    circ(c, 330, 56, 30, '#ffffffee', '#3b2618', 2.5); circ(c, 300, 92, 7, '#ffffffee', '#3b2618', 2); circ(c, 290, 106, 4, '#ffffffee', '#3b2618', 1.5);
+    c.font = '30px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(['', '⚽', '🤗', '💬'][deseo] || '💭', 330, 58);
   }
   if (penFin !== 0 && antes(now, penFin) && penBuf) textoBurbuja(c, penBuf);
 }
@@ -371,137 +494,149 @@ function capaDe(c0) {
   return capaCanvas;
 }
 function dibujarAnimal(c0, now, m, op) {
-  let c = c0;
   op = op || {};
+  let c = c0;
   const sp = ESPECIES[P.especie] || ESPECIES.perro;
   const dorm = m === M_SLEEPING;
-  c.save();
-  if (!op.sinFondo) fondoC(c, now, m);
-  else c.clearRect(0, 0, CW, CH);
+  if (!op.quieto) vidaAnimal(now, m);
+  const V = op.quieto ? { oreja: 0, olf: 0, ladeo: 0, blep: 0, sonrisaFin: 0 } : VIVO;
+  c0.save();
+  fondoC(c0, now, m, sp);
   if (dorm && P.luzApagada) {
-    c.fillStyle = '#fff'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center';
-    const yo = (fl(now / 700) % 3) * 8; c.fillText('z', 190, 170 - yo); c.fillText('Z', 220, 140 - yo);
-    c.restore(); return;
+    c0.fillStyle = '#fff'; c0.font = 'bold 40px sans-serif'; c0.textAlign = 'center';
+    const yo = (fl(now / 700) % 3) * 8; c0.fillText('z', 190, 170 - yo); c0.fillText('Z', 220, 140 - yo);
+    c0.restore(); return;
   }
-  // como esta la cara
   const esc_ = !op.sinEscena && escId && m === M_NORMAL && !P.dormida && antes(now, escFin) ? escId : 0;
   const tEsc = now - escIni;
-  let vOjo = 'abierto', boca = 'gato', abierto = 1, parpado = 0, angulo = 0, pxv = 0, pyv = 0, ladoD = 0, ladoI = 0, bocaAb = 0;
-  let dx = 0, dy = 0, rot = 0, cejas = 0, mejillas = P.animo > 72 || m === M_HAPPY, tinte = null;
-  const est = { feliz: false, triste: false, dormida: dorm, sorpresa: false, enojada: false, comiendo: false, bocaAbierta: 0 };
+  let vOjo = 'abierto', boca = 'sonrisa', abierto = 1, parpado = 0, angulo = 0, pxv = 0, pyv = 0, ladoD = 0, ladoI = 0;
+  let dx = 0, dy = 0, rot = 0, ceja = 0, cejaAlto = 0, mejillas = P.animo > 72 || m === M_HAPPY, tinte = null, brillo = false, dilata = false, estira = 1;
+  const est = { feliz: false, triste: false, dormida: dorm, sorpresa: false, enojada: false, comiendo: false, bocaAbierta: 0, oreja: V.oreja };
+  const mimado = !op.quieto && tUltCar && now - tUltCar < 2600 && !dorm;
   if (m === M_NORMAL) {
-    dx = Math.sin(now / 1400) * 8; dy = Math.sin(now / 1900) * 3;
+    dx = Math.sin(now / 1400) * 6; dy = Math.sin(now / 1900) * 3;
     const per = P.parpadeo === 0 ? 6500 : (P.parpadeo === 2 ? 2500 : 4200);
     const pest = op.parpadeo !== undefined ? op.parpadeo : (now % per) < 140;
-    if (pest) abierto = 0.08;
+    if (pest) abierto = 0.07;
     const gui = antes(now, winkFin) && !pest;
     let gx = gzX + sacX, gy = gzY + sacY;
     if (idleAct && antes(now, idleFin) && !pest && !op.quieto) {
       let fr = (now - idleIni) / (idleFin - idleIni); fr = fr < 0 ? 0 : (fr > 1 ? 1 : fr);
       const en = fr < 0.2 ? fr / 0.2 : (fr > 0.8 ? (1 - fr) / 0.2 : 1);
-      if (idleAct === 1) { gx += idleGX * en; gy += idleGY * en; }
-      else if (idleAct === 2) { ladoI = 7 * en; ladoD = -7 * en; }
+      if (idleAct === 1) { gx += idleGX * en; gy += idleGY * en; rot = idleGX * 0.006 * en; }
+      else if (idleAct === 2) { ladoI = 7 * en; ladoD = -7 * en; boca = 'oChica'; }
       else if (idleAct === 3) { gx += Math.cos(fr * 12.5) * 8 * en; gy += Math.sin(fr * 12.5) * 7 * en; }
-      else if (idleAct === 4) { parpado = 0.35 * en; gx -= 5 * en; }
-      else if (idleAct === 5) { abierto = 1 - Math.sin(Math.PI * fr) * 0.85; boca = 'o'; }
-      else if (idleAct === 6) { parpado = 0.45 * en; gx += idleGX * en; gy += 3 * en; }
-      else if (idleAct === 7 && ((fr > 0.05 && fr < 0.3) || (fr > 0.5 && fr < 0.75))) abierto = 0.08;
-      else if (idleAct === 8) { parpado = (0.5 + 0.5 * Math.sin(fr * 11)) * 0.6 * en; }
-      else if (idleAct === 9) { abierto = 1 - 0.5 * en; boca = 'o'; }
-      else if (idleAct === 10) { gx -= 7 * en; gy -= 6 * en; }
+      else if (idleAct === 4) { parpado = 0.35 * en; gx -= 5 * en; ceja = -0.6 * en; boca = 'puchero'; }
+      else if (idleAct === 5) { vOjo = en > 0.4 ? 'apretado' : 'abierto'; boca = 'bostezo'; dy -= 4 * en; estira = 1 + 0.04 * en; }
+      else if (idleAct === 6) { parpado = 0.45 * en; gx += idleGX * en; gy += 3 * en; boca = 'neutra'; ceja = 0.4 * en; }
+      else if (idleAct === 7 && ((fr > 0.05 && fr < 0.3) || (fr > 0.5 && fr < 0.75))) abierto = 0.07;
+      else if (idleAct === 8) { parpado = (0.5 + 0.5 * Math.sin(fr * 11)) * 0.6 * en; dy += 5 * en; }
+      else if (idleAct === 9) { vOjo = 'contento'; boca = 'o'; estira = 1 + 0.06 * en; dy -= 8 * en; }
+      else if (idleAct === 10) { gx -= 7 * en; gy -= 7 * en; boca = 'puchero'; ceja = 0.5 * en; rot = -0.06 * en; }
     }
     const mira = op.mira !== undefined ? op.mira : miraS;
     gx += mira * 9;
     pxv = ci(gx / 10, -1, 1); pyv = ci(gy / 9, -1, 1);
     if (gui) est.guino = true;
-    if (P.enferma) boca = 'ondas'; else if (P.enojo > 60) boca = 'triste'; else if (P.comida < 25) boca = 'oChica'; else if (P.animo > 80) boca = 'sonrisa';
-  } else if (m === M_SLEEPY) { parpado = 0.55; pyv = 0.5; boca = 'oChica'; dy = 4; }
+    if (now < V.sonrisaFin && boca === 'sonrisa') boca = 'abierta';
+    if (P.enferma) boca = 'ondas'; else if (P.enojo > 60) { boca = 'triste'; ceja = -0.5; } else if (P.comida < 25) { boca = 'oChica'; ceja = 0.5; } else if (P.animo > 82 && boca === 'sonrisa') boca = 'abierta';
+    if (P.humor < -0.35) ceja = Math.max(ceja, 0.4);
+    if (!op.quieto && deseo) { vOjo = 'suplica'; ceja = 0.8; brillo = true; }
+    if (!op.quieto && ofendida && aun(now, ofendidaFin)) { pxv = ofSide; pyv = 0.2; ceja = -0.4; boca = 'puchero'; mejillas = true; rot = -ofSide * 0.08; }
+    if (!op.quieto && antes(now, tEscucha)) { rot = 0.12; est.oreja = 0.8; abierto = 1.08; brillo = true; }
+    rot += V.ladeo;
+  } else if (m === M_SLEEPY) { parpado = 0.58; pyv = 0.5; boca = 'oChica'; dy = 5; ceja = 0.3; }
   else if (dorm) { vOjo = 'cerrado'; boca = 'neutra'; dy = 6 + Math.sin(now / 2700) * 3; mejillas = true; }
-  else if (m === M_HUNGRY) { pyv = 0.8; cejas = 1; boca = 'o'; }
-  else if (m === M_ATTENTION) { abierto = 1.1; boca = 'grande'; dy = Math.sin(now / 150) * 5; }
-  else if (m === M_ANGRY) { parpado = 0.32; angulo = 0.35; cejas = -1; boca = 'enojo'; dx = random(-2, 3); est.enojada = true; tinte = '#ff3b3b22'; }
-  else if (m === M_HAPPY || m === M_DANCE) { vOjo = 'feliz'; boca = 'grande'; est.feliz = true; mejillas = true; }
-  else if (m === M_EATING) { vOjo = fl(now / 200) % 2 ? 'feliz' : 'abierto'; boca = 'come'; est.comiendo = true; }
-  else if (m === M_SURPRISED) { vOjo = 'sorpresa'; boca = 'o'; est.sorpresa = true; dy = -4; }
-  else if (m === M_LISTEN) { abierto = 1.12; boca = 'oChica'; dy = -3; }
-  else if (m === M_SICK) { parpado = 0.4; pyv = 0.5; boca = 'ondas'; dx = Math.sin(now / 500) * 4; tinte = '#7ad16a33'; cejas = 1; }
-  else if (m === M_NOISE) { vOjo = 'apretado'; boca = 'ondas'; dx = random(-3, 4); }
+  else if (m === M_HUNGRY) { pyv = 0.85; ceja = 0.9; boca = 'oChica'; brillo = true; }
+  else if (m === M_ATTENTION) { abierto = 1.08; boca = 'abierta'; dy = Math.sin(now / 150) * 5; ceja = 0.4; cejaAlto = 6; brillo = true; dilata = true; }
+  else if (m === M_ANGRY) { parpado = 0.3; angulo = 0.3; ceja = -1; boca = 'enojo'; dx = random(-2, 3); est.enojada = true; tinte = '#ff2a2a26'; }
+  else if (m === M_HAPPY || m === M_DANCE) { vOjo = 'feliz'; boca = 'grande'; est.feliz = true; mejillas = true; cejaAlto = 5; }
+  else if (m === M_EATING) { vOjo = fl(now / 220) % 3 ? 'contento' : 'abierto'; boca = 'come'; est.comiendo = true; mejillas = true; }
+  else if (m === M_SURPRISED) { vOjo = 'sorpresa'; boca = 'o'; est.sorpresa = true; dy = -5; cejaAlto = 10; est.oreja = 1; }
+  else if (m === M_LISTEN) { abierto = 1.1; boca = 'oChica'; dy = -3; rot = 0.13; est.oreja = 0.8; brillo = true; }
+  else if (m === M_SICK) { parpado = 0.42; pyv = 0.5; boca = 'ondas'; dx = Math.sin(now / 500) * 4; tinte = '#6ad15a30'; ceja = 0.8; }
+  else if (m === M_NOISE) { vOjo = 'apretado'; boca = 'ondas'; dx = random(-3, 4); ceja = -0.6; }
   if (m === M_DANCE) { dx = Math.sin(now / 260) * 18; dy = -12 * pulso; rot = Math.sin(now / 260) * 0.12; pulso *= 0.85; }
+  if (mimado && m !== M_ANGRY) { vOjo = 'contento'; boca = 'sonrisa'; mejillas = true; rot = Math.sin(now / 300) * 0.05; corazonesMimo(now); }
   if (hablando && balbSuena && (m === M_NORMAL || m === M_ATTENTION || m === M_LISTEN || m === M_HUNGRY || m === M_SICK)) boca = 'habla';
   if (esc_) {
-    if (esc_ === 1) { vOjo = 'corazon'; boca = 'sonrisa'; mejillas = true; }
+    if (esc_ === 1) { vOjo = 'corazon'; boca = 'abierta'; mejillas = true; }
     else if (esc_ === 2) { vOjo = 'estrella'; boca = 'grande'; }
-    else if (esc_ === 3) { vOjo = 'espiral'; boca = 'ondas'; rot = Math.sin(tEsc / 200) * 0.08; }
+    else if (esc_ === 3) { vOjo = 'espiral'; boca = 'ondas'; rot = Math.sin(tEsc / 200) * 0.1; }
     else if (esc_ === 4) { vOjo = 'dinero'; boca = 'grande'; }
     else if (esc_ === 5) { boca = 'sonrisa'; }
-    else if (esc_ === 6) { vOjo = 'feliz'; boca = 'sonrisa'; }
+    else if (esc_ === 6) { vOjo = 'feliz'; boca = 'abierta'; }
     else if (esc_ === 7) { vOjo = 'x'; boca = 'ondas'; }
-    else if (esc_ === 9) { dy = (tEsc % 700) < 130 ? -18 : 0; boca = 'o'; }
-    else if (esc_ === 10) { if (tEsc < 1100) { vOjo = 'apretado'; boca = 'neutra'; } else { boca = 'o'; dy = -6; } }
+    else if (esc_ === 9) { dy = (tEsc % 700) < 130 ? -18 : 0; boca = 'o'; vOjo = (tEsc % 700) < 130 ? 'sorpresa' : 'abierto'; }
+    else if (esc_ === 10) { if (tEsc < 1100) { vOjo = 'apretado'; boca = 'o'; dy = -tEsc / 120; } else { vOjo = 'contento'; boca = 'abierta'; dy = 8; } }
     else if (esc_ === 11) { vOjo = 'feliz'; boca = 'risa'; dy = Math.sin(tEsc / 55) * 3; mejillas = true; }
-    else if (esc_ === 12) { pyv = -0.9; pxv = -0.3; boca = 'oChica'; }
-    else if (esc_ === 13) { vOjo = 'feliz'; boca = 'sonrisa'; }
+    else if (esc_ === 12) { pyv = -0.9; pxv = -0.3; boca = 'o'; ceja = 0.3; cejaAlto = 8; }
+    else if (esc_ === 13) { vOjo = 'feliz'; boca = 'abierta'; }
     else if (esc_ === 14) { vOjo = 'feliz'; boca = 'grande'; mejillas = true; }
-    else { vOjo = 'abierto'; boca = 'triste'; cejas = 1; pyv = 0.5; est.triste = true; }
+    else { vOjo = 'abierto'; boca = 'triste'; ceja = 1; pyv = 0.5; est.triste = true; brillo = true; }
   }
-  if (aun(now, headNoFin)) { dx = Math.sin((now - (headNoFin - 1000)) / 110) * 14; }
-  est.bocaAbierta = { grande: 2, risa: 3, o: 1.5, oChica: 0.8, come: (fl(now / 200) % 2) * 2, habla: (fl(now / 70) % 3) * 0.8, ondas: 0.5 }[boca] || 0;
-  if (op.forzar) Object.assign(est, op.forzar);
-  // si hay color de animo (enojo, enfermedad) se dibuja en una capa aparte para no tenir el fondo
-  let capaC = null;
-  if (tinte) { capaC = capaDe(c0); c = capaC.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, capaC.width, capaC.height); c.setTransform(c0.getTransform()); c.save(); }
+  if (aun(now, headNoFin)) { dx = Math.sin((now - (headNoFin - 1000)) / 110) * 14; ceja = -0.5; boca = 'puchero'; }
+  est.bocaAbierta = { grande: 2.2, abierta: 1.6, risa: 3, bostezo: 3, o: 1.5, oChica: 0.8, come: (fl(now / 180) % 2) * 2, habla: (fl(now / 70) % 3) * 0.8, ondas: 0.5 }[boca] || 0;
+  est.feliz = est.feliz || vOjo === 'feliz' || vOjo === 'contento';
+  if (tinte) { const cc = capaDe(c0); c = cc.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cc.width, cc.height); c.setTransform(c0.getTransform()); }
+  c.save();
   // cuerpo y cabeza
   const resp = 1 + Math.sin(now / 1900) * 0.012;
-  c.translate(CW / 2 + dx, CH / 2 + dy); c.rotate(rot); c.scale(resp, resp); c.translate(-CW / 2, -CH / 2);
+  c.save(); c.globalAlpha = 0.22; elip(c, 200 + dx * 0.5, 296, 130, 14, '#000'); c.restore();
+  c.translate(CW / 2 + dx, CH / 2 + dy + 40); c.rotate(rot); c.scale(resp, resp * estira); c.translate(-CW / 2, -CH / 2 - 40);
   sp.atras(c, now, est);
   sp.cabeza(c, now, est);
-  if (tinte) { c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = tinte; c.fillRect(0, 0, CW, CH); c.restore(); }
-  // mejillas
-  if (mejillas && m !== M_ANGRY && m !== M_SICK) { c.save(); c.globalAlpha = 0.55; elip(c, 200 - sp.ojo.x - 20, sp.ojo.y + 38, 18, 10, '#ff8aa8'); elip(c, 200 + sp.ojo.x + 20, sp.ojo.y + 38, 18, 10, '#ff8aa8'); c.restore(); }
-  // ojos
-  const r = sp.ojo.r * (etapa === 0 ? 1.12 : (etapa === 2 ? 0.95 : 1));
+  if (tinte) { c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = tinte; c.fillRect(-50, -50, CW + 100, CH + 100); c.restore(); }
+  if (mejillas && m !== M_ANGRY && m !== M_SICK) {
+    for (const lado of [-1, 1]) { const mx = 200 + lado * (sp.ojo.x + 22), my = sp.ojo.y + 40; const g = c.createRadialGradient(mx, my, 2, mx, my, 24); g.addColorStop(0, '#ff7a9acc'); g.addColorStop(1, '#ff7a9a00'); elip(c, mx, my, 24, 15, g); }
+  }
+  const r = sp.ojo.r * (etapa === 0 ? 1.1 : (etapa === 2 ? 0.95 : 1));
   for (const lado of [-1, 1]) {
     const cx = 200 + lado * sp.ojo.x, cy = sp.ojo.y;
-    let v = vOjo, ab = abierto;
-    if (lado === 1 && est.guino && v === 'abierto') v = 'feliz';
-    ojoC(c, cx, cy, r, sp, v, { t: now - escIni, lado, abierto: ab, px: pxv + (lado < 0 ? ladoI : ladoD) / 10, py: pyv, parpado, angulo: angulo * -lado });
-    if (cejas) { const yb = cy - r - 12; trazo(c, [cx - lado * 16, yb + cejas * 6 * 1, cx + lado * 14, yb - cejas * 6], OL, 5); }
+    let v = vOjo;
+    if (lado === 1 && est.guino && v === 'abierto') v = 'contento';
+    ojoC(c, cx, cy, r, sp, v, { t: now - escIni, lado, abierto, px: pxv + (lado < 0 ? ladoI : ladoD) / 10, py: pyv, parpado, angulo: angulo * -lado, brillo, dilata });
+    if (!['corazon', 'estrella', 'dinero', 'espiral'].includes(v)) cejaC(c, cx, cy - r * 1.05, lado, ceja, 10 + cejaAlto + (v === 'sorpresa' ? 6 : 0), sp.ceja);
   }
-  if (esc_ === 5) {                                   // anteojos de sol
+  if (esc_ === 5) {
     const yy = sp.ojo.y + (tEsc < 450 ? -(450 - tEsc) / 6 : 0);
-    for (const lado of [-1, 1]) rrect(c, 200 + lado * sp.ojo.x - 34, yy - 22, 68, 42, 12, '#1d1d2a', OL, 4);
-    trazo(c, [200 - sp.ojo.x + 34, yy - 10, 200 + sp.ojo.x - 34, yy - 10], OL, 6);
-    for (const lado of [-1, 1]) trazo(c, [200 + lado * sp.ojo.x - 18, yy + 8, 200 + lado * sp.ojo.x - 4, yy - 12], '#ffffff88', 4);
+    for (const lado of [-1, 1]) rrect(c, 200 + lado * sp.ojo.x - 36, yy - 24, 72, 46, 14, '#1d1d2a', '#000', 3);
+    linea(c, [200 - sp.ojo.x + 36, yy - 10, 200 + sp.ojo.x - 36, yy - 10], '#000', 6);
+    for (const lado of [-1, 1]) linea(c, [200 + lado * sp.ojo.x - 18, yy + 8, 200 + lado * sp.ojo.x - 4, yy - 12], '#ffffff88', 4);
   }
-  if (m === M_SURPRISED && !esc_) { c.fillStyle = '#ff4f4f'; c.font = 'bold 34px sans-serif'; c.textAlign = 'center'; c.fillText('!', 318, 80); c.fillText('!', 340, 95); }
-  sp.adelante(c, now, est);
-  if (sp.boca) bocaC(c, 200, sp.boca, boca, sp, now);
-  // detalles segun el animo
-  if (m === M_HUNGRY && fl(now / 900) % 2) elip(c, 214, sp.boca + 22 + (now % 900) / 60, 5, 8, '#8fd8ff', OL);
-  if (m === M_SICK || (esc_ === 0 && P.enferma && m === M_NORMAL)) elip(c, 200 + sp.ojo.x + 34, sp.ojo.y - 20 + (fl(now / 300) % 5) * 3, 6, 9, '#8fd8ff', OL);
-  if (esc_ >= 0 && (est.triste)) { const ty = sp.ojo.y + 20 + (tEsc / 30) % 60; elip(c, 200 - sp.ojo.x + 8, ty, 6, 9, '#8fd8ff', OL); }
-  if (m === M_ANGRY) for (const lado of [-1, 1]) { c.save(); c.globalAlpha = 0.7; const y = 60 - (now / 20) % 30; circ(c, 200 + lado * 120, y, 12, '#ffffff'); circ(c, 200 + lado * 132, y - 10, 9, '#ffffff'); c.restore(); }
-  if (esc_ === 3) for (let k = 0; k < 3; k++) { const a = tEsc / 300 + k * 2.1; estrellaC(c, 200 + Math.cos(a) * 110, 70 + Math.sin(a) * 18, 10, '#ffd84a', a); }
-  if (esc_ === 10 && tEsc > 1100) for (let k = 0; k < 6; k++) circ(c, 170 + k * 12 + random(-4, 5), sp.boca + 20 + (tEsc - 1100) / 12 + random(0, 8), 3, '#8fd8ff');
-  if (esc_ === 11) for (const lado of [-1, 1]) elip(c, 200 + lado * (sp.ojo.x + 26), sp.ojo.y + 18 + (tEsc / 40) % 24, 5, 8, '#8fd8ff', OL);
-  if (esc_ === 12) { circ(c, 200, 34, 20, fl(tEsc / 180) % 2 ? '#fff176' : '#ffe14a', OL); rrect(c, 191, 52, 18, 12, 3, '#9a9a9a', OL, 3); }
-  if (esc_ === 13) { circ(c, 60, 50, 26, '#ffd84a', OL); for (let k = 0; k < 8; k++) { const a = k * 0.785 + tEsc / 500; trazo(c, [60 + Math.cos(a) * 34, 50 + Math.sin(a) * 34, 60 + Math.cos(a) * 46, 50 + Math.sin(a) * 46], '#f5a623', 5); } }
+  if (sp.nariz) narizC(c, 200 + V.olf, sp.nariz.y - Math.abs(V.olf) * 0.4, sp.nariz.w, sp.nariz.h, sp.nariz.c);
+  if (sp.boca) bocaC(c, 200, sp.boca, boca, sp, now, now < V.blep);
+  sp.frente(c, now, est);
+  if (m === M_SURPRISED && !esc_) { c.fillStyle = '#ff4f4f'; c.font = 'bold 36px sans-serif'; c.textAlign = 'center'; c.fillText('!', 318, 70); c.fillText('!', 342, 86); }
+  const by = sp.boca || 210;
+  if (m === M_HUNGRY && fl(now / 900) % 2) elip(c, 216, by + 22 + (now % 900) / 60, 5, 8, '#9fe2ff', '#4a8ab0', 0, 2);
+  if (m === M_SICK || (!esc_ && P.enferma && m === M_NORMAL)) elip(c, 200 + sp.ojo.x + 36, sp.ojo.y - 22 + (fl(now / 300) % 5) * 3, 6, 9, '#9fe2ff', '#4a8ab0', 0, 2);
+  if (est.triste) { const ty = sp.ojo.y + 22 + (tEsc / 30) % 60; elip(c, 200 - sp.ojo.x + 8, ty, 6, 9, '#9fe2ff', '#4a8ab0', 0, 2); }
+  if (!op.quieto && idleAct === 5 && antes(now, idleFin) && m === M_NORMAL) elip(c, 200 - sp.ojo.x - 18, sp.ojo.y + 10, 4, 6, '#9fe2ff', '#4a8ab0', 0, 1.5);
+  if (m === M_ANGRY) for (const lado of [-1, 1]) { c.save(); c.globalAlpha = 0.75; const y = 60 - (now / 20) % 30; circ(c, 200 + lado * 120, y, 12, '#ffffff'); circ(c, 200 + lado * 132, y - 10, 9, '#ffffff'); c.restore(); }
+  if (esc_ === 3) for (let k = 0; k < 3; k++) { const a = tEsc / 300 + k * 2.1; estrellaC(c, 200 + Math.cos(a) * 110, 60 + Math.sin(a) * 16, 11, '#ffd84a', a); }
+  if (esc_ === 10 && tEsc > 1100) for (let k = 0; k < 6; k++) circ(c, 170 + k * 12 + random(-4, 5), by + 20 + (tEsc - 1100) / 12 + random(0, 8), 3, '#9fe2ff');
+  if (esc_ === 11) for (const lado of [-1, 1]) elip(c, 200 + lado * (sp.ojo.x + 28), sp.ojo.y + 18 + (tEsc / 40) % 24, 5, 8, '#9fe2ff', '#4a8ab0', 0, 2);
+  if (esc_ === 12) { const g = c.createRadialGradient(200, 30, 2, 200, 34, 26); g.addColorStop(0, '#fffbd0'); g.addColorStop(1, fl(tEsc / 180) % 2 ? '#ffe14a' : '#ffc400'); circ(c, 200, 34, 20, g, '#8a6a00'); rrect(c, 191, 52, 18, 12, 3, '#9a9a9a', '#555'); }
+  if (esc_ === 13) { circ(c, 60, 50, 26, '#ffd84a', '#c48a00'); for (let k = 0; k < 8; k++) { const a = k * 0.785 + tEsc / 500; linea(c, [60 + Math.cos(a) * 34, 50 + Math.sin(a) * 34, 60 + Math.cos(a) * 46, 50 + Math.sin(a) * 46], '#f5a623', 5); } }
   if (esc_ === 14) {
-    trazo(c, [170, 78, 200, 10, 230, 78], OL, 4, true, '#ff6fb5'); circ(c, 200, 10, 8, '#ffd84a', OL);
+    linea(c, [168, 66, 200, -4, 232, 66], '#8a1050', 3, true, '#ff6fb5'); circ(c, 200, -4, 9, '#ffd84a', '#8a6a00');
     for (let i = 0; i < 18; i++) { c.fillStyle = ['#ff4f7b', '#ffd84a', '#2bb3ff', '#7bc96f'][i % 4]; c.fillRect((i * 83 + tEsc / 6) % CW, (tEsc / 5 + i * 37) % CH, 7, 7); }
   }
-  if (esc_ === 9) { c.fillStyle = '#2a1a10'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; if ((tEsc % 700) < 300) c.fillText('hic!', 320, 70); }
-  if (dorm && !op.sinExtras) {
+  if (esc_ === 9 && (tEsc % 700) < 300) { c.fillStyle = '#2a1a10'; c.font = 'bold 26px sans-serif'; c.textAlign = 'center'; c.fillText('hic!', 320, 70); }
+  if (dorm) {
     c.fillStyle = '#ffffff'; c.font = 'bold 30px sans-serif'; c.textAlign = 'center';
     const yo = (fl(now / 700) % 3) * 8; c.fillText('z', 300, 90 - yo); c.font = 'bold 44px sans-serif'; c.fillText('Z', 332, 62 - yo / 2);
-    if (aun(now, suenoFin)) { circ(c, 82, 62, 40, '#ffffffdd', OL); circ(c, 118, 106, 9, '#ffffffdd', OL); circ(c, 130, 124, 5, '#ffffffdd', OL);
-      if (suenoTipo === 0) corazonC(c, 82, 64, 16, '#ff4f7b'); else if (suenoTipo === 1) { c.fillStyle = '#7a5cff'; c.font = 'bold 40px sans-serif'; c.fillText('♪', 82, 76); } else estrellaC(c, 82, 62, 20, '#ffd84a', now / 400); }
+    if (!op.sinExtras && aun(now, suenoFin)) {
+      circ(c, 82, 62, 40, '#ffffffdd', '#3b2618', 2); circ(c, 118, 106, 9, '#ffffffdd', '#3b2618', 2); circ(c, 130, 124, 5, '#ffffffdd', '#3b2618', 1.5);
+      if (suenoTipo === 0) corazonC(c, 82, 64, 16, '#ff4f7b'); else if (suenoTipo === 1) { c.fillStyle = '#7a5cff'; c.font = 'bold 40px sans-serif'; c.fillText('♪', 82, 76); } else estrellaC(c, 82, 62, 20, '#ffd84a', now / 400);
+    }
   }
   c.restore();
-  if (capaC) { c0.save(); c0.setTransform(1, 0, 0, 1, 0, 0); c0.drawImage(capaC, 0, 0); c0.restore(); c0.restore(); c = c0; }
-  if (!op.sinExtras) extrasC(c, now, m);
+  if (tinte) { c0.save(); c0.setTransform(1, 0, 0, 1, 0, 0); c0.drawImage(capaCanvas, 0, 0); c0.restore(); }
+  c0.restore();
+  if (!op.sinExtras) extrasC(c0, now, m);
 }
-// dibuja los pixeles de la pantallita (juegos y animaciones) dentro de la pantalla a color
 function dibujarPixeles(c) {
   c.fillStyle = '#0b0a24'; c.fillRect(0, 0, CW, CH);
   const sx = CW / 128, sy = CH / 64;

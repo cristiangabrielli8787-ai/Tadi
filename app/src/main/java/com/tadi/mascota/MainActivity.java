@@ -224,6 +224,14 @@ public class MainActivity extends ComponentActivity {
             return o.toString();
         }
 
+        @JavascriptInterface
+        public String ordenPendiente() {
+            SharedPreferences p = Estado.prefs(MainActivity.this);
+            String o = p.getString("orden", "");
+            p.edit().remove("orden").apply();
+            return o;
+        }
+
         // ---------- camara ----------
         @JavascriptInterface
         public boolean camaraPermiso() { return tienePermiso(Manifest.permission.CAMERA); }

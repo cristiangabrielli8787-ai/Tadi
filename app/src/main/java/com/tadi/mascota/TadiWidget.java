@@ -186,6 +186,9 @@ public class TadiWidget extends AppWidgetProvider {
         rv.setOnClickPendingIntent(R.id.bAbrir, pa);
         rv.setOnClickPendingIntent(R.id.bComer, accion(c, COMER, 701));
         rv.setOnClickPendingIntent(R.id.bMimos, accion(c, MIMOS, 702));
+        Intent voz = new Intent(c, VozActivity.class);
+        voz.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        rv.setOnClickPendingIntent(R.id.bVoz, PendingIntent.getActivity(c, 703, voz, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         return rv;
     }
 }

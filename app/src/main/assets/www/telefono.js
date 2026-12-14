@@ -199,7 +199,7 @@ function empacar() {
   return btoa(s);
 }
 function exportarCarasAnimal() {
-  const cvs = document.createElement('canvas'); cvs.width = 240; cvs.height = 180;
+  const cvs = document.createElement('canvas'); cvs.width = 224; cvs.height = 168;
   const cc = cvs.getContext('2d');
   const g = { idleAct, escId, gzX, gzY, sacX, sacY, miraS, pulso, penFin, hablando, alertaOn, winkFin, cv: comidaVis };
   idleAct = 0; escId = 0; gzX = gzY = sacX = sacY = 0; penFin = 0; hablando = false; alertaOn = false; winkFin = 0; comidaVis = null;
@@ -207,9 +207,9 @@ function exportarCarasAnimal() {
   const C = {};
   const foto = (nom, m, op, now) => {
     P.dormida = m === M_SLEEPING;
-    cc.setTransform(1, 0, 0, 1, 0, 0); cc.clearRect(0, 0, 240, 180); cc.setTransform(240 / CW, 0, 0, 180 / CH, 0, 0);
+    cc.setTransform(1, 0, 0, 1, 0, 0); cc.clearRect(0, 0, 224, 168); cc.setTransform(224 / CW, 0, 0, 168 / CH, 0, 0);
     dibujarAnimal(cc, now || 1e6, m, Object.assign({ sinExtras: true, parpadeo: false, quieto: true, mira: 0 }, op || {}));
-    C[nom] = 'png:' + cvs.toDataURL('image/png').split(',')[1];
+    C[nom] = 'png:' + cvs.toDataURL('image/jpeg', 0.86).split(',')[1];
   };
   foto('normal', M_NORMAL); foto('izq', M_NORMAL, { mira: -1 }); foto('der', M_NORMAL, { mira: 1 }); foto('parpadeo', M_NORMAL, { parpadeo: true });
   foto('feliz', M_HAPPY); foto('hambre', M_HUNGRY); foto('sueno', M_SLEEPY); foto('durmiendo', M_SLEEPING);
@@ -265,10 +265,13 @@ function leerNovedades() {
   let comidas = 0, mimos = 0;
   for (const a of pend) {
     if (a.a === 'comer') { comidas++; P.comida = c100(P.comida + 20); P.animo = c100(P.animo + 3); P.cnt[0]++; metaSuma(0); P.peso += 1; }
+    else if (a.a === 'dormir') { if (!P.dormida) { P.dormida = true; } }
+    else if (a.a === 'despertar') { if (P.dormida) { P.dormida = false; P.luzApagada = false; } }
     else if (a.a === 'mimos') { mimos++; P.atencion = c100(P.atencion + 6); P.animo = c100(P.animo + 3); P.afecto += 0.4; limAfe(); P.cnt[1]++; }
   }
   if (comidas || mimos) { decir(comidas ? 'Gracias por la comida!' : 'Gracias por los mimos!', 3000); escena(1, 2500); guardar(); }
   if (o.musica) window.__onMusica(o.musica);
+  try { const orden = Android.ordenPendiente ? Android.ordenPendiente() : ''; if (orden) setTimeout(() => escucharOrden(orden), 900); } catch (e) {}
   if (o.ultNotif && o.ultNotif.t && !AVISOS.some(a => a.t === o.ultNotif.t)) { AVISOS.unshift(o.ultNotif); }
   P._notifOk = !!o.notif;
 }

@@ -57,6 +57,14 @@
             </intent-filter>
         </receiver>
 
+        <activity
+            android:name=".VozActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".Notificaciones"
             android:label="@string/servicio_notif"

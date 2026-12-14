@@ -50,6 +50,9 @@
         <TextView android:id="@+id/bMimos" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1"
             android:layout_marginEnd="4dp" android:background="@drawable/widget_boton" android:gravity="center"
             android:text="🤗" android:textSize="18sp" />
+        <TextView android:id="@+id/bVoz" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1"
+            android:layout_marginEnd="4dp" android:background="@drawable/widget_boton" android:gravity="center"
+            android:text="🎤" android:textSize="18sp" />
         <TextView android:id="@+id/bAbrir" android:layout_width="0dp" android:layout_height="34dp" android:layout_weight="1"
             android:background="@drawable/widget_boton" android:gravity="center"
             android:text="🐾" android:textSize="18sp" />
