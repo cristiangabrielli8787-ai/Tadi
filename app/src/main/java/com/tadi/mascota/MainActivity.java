@@ -1,46 +1,55 @@
 package com.tadi.mascota;
 
 import android.Manifest;
-import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.view.View;
-import android.view.WindowInsets;
-import android.widget.FrameLayout;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+import androidx.activity.ComponentActivity;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.Locale;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
     private static final int REQ_VOZ = 7;
     private static final int REQ_NOTIF = 8;
+    private static final int REQ_CAMARA = 9;
+    private static WeakReference<MainActivity> activa = new WeakReference<>(null);
     private WebView web;
     private TextToSpeech tts;
     private boolean ttsOk = false;
+    private Camara camara;
+
+    /** Manda un evento a la pantalla de Tadi (si la app esta abierta). */
+    static void enviar(String fn, String json) {
+        MainActivity a = activa.get();
+        if (a != null) a.js("window." + fn + " && window." + fn + "(" + json + ")");
+    }
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        activa = new WeakReference<>(this);
         Window w = getWindow();
         w.setStatusBarColor(Color.parseColor("#1b1464"));
         w.setNavigationBarColor(Color.parseColor("#16124d"));
@@ -57,7 +66,6 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient());
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Puente(), "Android");
-        // la app ocupa la pantalla entera: dejamos lugar para la barra de arriba, la de abajo y el teclado
         FrameLayout raiz = new FrameLayout(this);
         raiz.setBackgroundColor(Color.parseColor("#1b1464"));
         raiz.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
@@ -78,10 +86,11 @@ public class MainActivity extends Activity {
                 ttsOk = true;
             }
         });
+        camara = new Camara(this);
         Recordatorios.crearCanal(this);
     }
 
-    private void js(final String code) {
+    void js(final String code) {
         web.post(() -> web.evaluateJavascript(code, null));
     }
 
@@ -95,6 +104,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        activa = new WeakReference<>(this);
         web.onResume();
         js("window.__onResume && window.__onResume()");
     }
@@ -102,6 +112,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (tts != null) tts.shutdown();
+        if (activa.get() == this) activa = new WeakReference<>(null);
         web.destroy();
         super.onDestroy();
     }
@@ -127,52 +138,20 @@ public class MainActivity extends Activity {
         js("window.__onListen && window.__onListen(" + JSONObject.quote(t) + ")");
     }
 
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
+        if (req == REQ_CAMARA) js("window.__onPermiso && window.__onPermiso('camara'," + ok + ")");
+    }
+
+    private boolean tienePermiso(String p) {
+        return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
+    }
+
     class Puente {
-        @JavascriptInterface
-        public void httpPost(final String id, final String url, final String headers, final String body) {
-            new Thread(() -> {
-                int status = 0;
-                String resp;
-                HttpURLConnection c = null;
-                try {
-                    c = (HttpURLConnection) new URL(url).openConnection();
-                    c.setRequestMethod("POST");
-                    c.setConnectTimeout(15000);
-                    c.setReadTimeout(40000);
-                    c.setDoOutput(true);
-                    JSONObject h = new JSONObject(headers);
-                    Iterator<String> it = h.keys();
-                    while (it.hasNext()) { String k = it.next(); c.setRequestProperty(k, h.getString(k)); }
-                    byte[] data = body.getBytes("UTF-8");
-                    c.setFixedLengthStreamingMode(data.length);
-                    OutputStream os = c.getOutputStream();
-                    os.write(data);
-                    os.close();
-                    status = c.getResponseCode();
-                    InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream();
-                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
-                    if (in != null) {
-                        byte[] buf = new byte[8192];
-                        int n;
-                        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-                        in.close();
-                    }
-                    resp = bo.toString("UTF-8");
-                } catch (Exception e) {
-                    resp = String.valueOf(e.getMessage());
-                } finally {
-                    if (c != null) c.disconnect();
-                }
-                js("window.__httpCb(" + JSONObject.quote(id) + "," + status + "," + JSONObject.quote(resp) + ")");
-            }).start();
-        }
-
-        @JavascriptInterface
-        public void iaFirebase(final String id, String modelo, String sistema, String historial) {
-            IA.preguntar(modelo, sistema, historial, (st, txt) ->
-                    js("window.__httpCb(" + JSONObject.quote(id) + "," + st + "," + JSONObject.quote(txt) + ")"));
-        }
-
+        // ---------- voz ----------
         @JavascriptInterface
         public void speak(String txt, double tono) {
             if (!ttsOk) return;
@@ -188,7 +167,7 @@ public class MainActivity extends Activity {
                     Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
                     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
                     i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "es-AR");
-                    i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Hablale a Tadi...");
+                    i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Decile algo a Tadi...");
                     startActivityForResult(i, REQ_VOZ);
                 } catch (Exception e) {
                     js("window.__onListen && window.__onListen('')");
@@ -196,18 +175,108 @@ public class MainActivity extends Activity {
             });
         }
 
+        // ---------- permisos ----------
         @JavascriptInterface
         public void pedirPermisos() {
-            if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            if (Build.VERSION.SDK_INT >= 33 && !tienePermiso(Manifest.permission.POST_NOTIFICATIONS)) {
                 runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF));
             }
         }
 
         @JavascriptInterface
-        public void setReminders(String json, String nombre) {
+        public boolean notifHabilitado() { return Notificaciones.habilitado(MainActivity.this); }
+
+        @JavascriptInterface
+        public void abrirPermisoNotif() {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+                catch (Exception e) { abrirInfoApp(); }
+            });
+        }
+
+        @JavascriptInterface
+        public void abrirInfoApp() {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                startActivity(i);
+            });
+        }
+
+        // ---------- musica ----------
+        @JavascriptInterface
+        public boolean musica(String cmd) {
+            final boolean[] r = {false};
+            runOnUiThread(() -> r[0] = Notificaciones.controlMusica(cmd));
+            return Notificaciones.yo != null;
+        }
+
+        @JavascriptInterface
+        public String novedades() {
+            SharedPreferences p = Estado.prefs(MainActivity.this);
+            JSONObject o = new JSONObject();
             try {
-                Recordatorios.guardarYProgramar(MainActivity.this, new JSONArray(json), nombre);
+                o.put("pend", new JSONArray(p.getString("pend", "[]")));
+                o.put("ultNotif", new JSONObject(p.getString("ultNotif", "{}")));
+                o.put("musica", Notificaciones.yo != null ? Notificaciones.musicaJson(MainActivity.this) : new JSONObject(p.getString("musica", "{}")));
+                o.put("notif", Notificaciones.habilitado(MainActivity.this));
             } catch (Exception ignored) { }
+            p.edit().putString("pend", "[]").apply();
+            return o.toString();
+        }
+
+        // ---------- camara ----------
+        @JavascriptInterface
+        public boolean camaraPermiso() { return tienePermiso(Manifest.permission.CAMERA); }
+
+        @JavascriptInterface
+        public void pedirCamara() {
+            if (tienePermiso(Manifest.permission.CAMERA)) { js("window.__onPermiso && window.__onPermiso('camara',true)"); return; }
+            runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMARA));
+        }
+
+        @JavascriptInterface
+        public void mirar(boolean si) {
+            if (!tienePermiso(Manifest.permission.CAMERA)) return;
+            runOnUiThread(() -> { if (si) camara.mirar(true); else camara.apagar(); });
+        }
+
+        @JavascriptInterface
+        public void prepararFoto(boolean trasera) {
+            if (!tienePermiso(Manifest.permission.CAMERA)) return;
+            runOnUiThread(() -> camara.prepararFoto(trasera, () -> js("window.__onCamaraLista && window.__onCamaraLista()")));
+        }
+
+        @JavascriptInterface
+        public void sacarFoto() {
+            runOnUiThread(() -> camara.sacarFoto((ok, dato) ->
+                    js("window.__onFoto && window.__onFoto(" + ok + "," + JSONObject.quote(dato) + ")")));
+        }
+
+        @JavascriptInterface
+        public void verFoto(String uri) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(Uri.parse(uri), "image/*");
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception ignored) { }
+            });
+        }
+
+        // ---------- widget ----------
+        @JavascriptInterface
+        public void widget(String estado, String caras) {
+            SharedPreferences.Editor e = Estado.prefs(MainActivity.this).edit().putString("estado", estado);
+            if (caras != null && caras.length() > 10) e.putString("caras", caras);
+            e.apply();
+            TadiWidget.actualizar(MainActivity.this);
+        }
+
+        // ---------- recordatorios ----------
+        @JavascriptInterface
+        public void setReminders(String json, String nombre) {
+            try { Recordatorios.guardarYProgramar(MainActivity.this, new JSONArray(json), nombre); } catch (Exception ignored) { }
         }
 
         @JavascriptInterface
@@ -216,8 +285,6 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void cancelNeed() {
-            Recordatorios.cancelarNecesidad(MainActivity.this);
-        }
+        public void cancelNeed() { Recordatorios.cancelarNecesidad(MainActivity.this); }
     }
 }
