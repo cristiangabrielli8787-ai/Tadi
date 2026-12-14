@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.tadi.mascota'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.tadi.mascota"
+        minSdk 24
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+
+    // firma fija: asi cada APK nuevo se instala encima del anterior sin borrar a Tadi
+    signingConfigs {
+        tadi {
+            storeFile file('tadi.keystore')
+            storePassword 'tadi1234'
+            keyAlias 'tadi'
+            keyPassword 'tadi1234'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.tadi
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

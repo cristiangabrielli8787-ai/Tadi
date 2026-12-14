@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14103a">
+<title>Tadi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <div id="arriba">
+    <header class="top">
+      <div class="tt"><b id="nom">TADI</b><span class="sub" id="sub">-</span></div>
+      <div class="chip" id="estado">...</div>
+    </header>
+    <section class="dev">
+      <div class="cuerpo" id="cuerpo">
+        <div class="bez"><canvas id="oled" width="128" height="64"></canvas></div>
+        <div class="fila">
+          <button class="ab" id="ba">A</button>
+          <div class="leds"><i id="lr"></i><i id="ly"></i><i id="lg"></i></div>
+          <button class="ab" id="bb">B</button>
+        </div>
+      </div>
+      <div class="hint" id="hint">Tocá la pantalla: molestar · 2 toques: cosquillas · mantené: mimos · deslizá: te sigue con la mirada</div>
+      <button class="salir" id="salirJuego">✖ Salir del juego</button>
+    </section>
+    <nav class="tabs" id="tabs">
+      <button data-t="cuidar" class="on">🐾<span>Cuidar</span></button>
+      <button data-t="jugar">🎮<span>Jugar</span></button>
+      <button data-t="charlar">💬<span>Charlar</span></button>
+      <button data-t="avisos">🔔<span>Avisos</span></button>
+      <button data-t="ajustes">⚙️<span>Ajustes</span></button>
+    </nav>
+  </div>
+  <main id="main">
+    <section class="tab on" id="t-cuidar">
+      <div class="card"><div id="barras"></div><div class="inf" id="info"></div></div>
+      <h4>Comida</h4><div class="grid" id="g-comida"></div>
+      <h4>Cuidados</h4><div class="grid" id="g-cuidado"></div>
+      <h4>Diversión</h4><div class="grid" id="g-diver"></div>
+    </section>
+    <section class="tab" id="t-jugar">
+      <div class="juegos" id="juegos"></div>
+      <div class="card"><h4>🎯 Metas de hoy</h4><div id="metas"></div></div>
+      <div class="card"><h4>🏆 Logros</h4><div class="logros" id="logros"></div></div>
+    </section>
+    <section class="tab" id="t-charlar">
+      <div class="card aviso" id="sinClave">Para charlar con Tadi necesitás una clave de IA gratis (Gemini o Groq).<button class="bk" id="irAjustes">Configurar en Ajustes</button></div>
+      <div id="chat"></div>
+      <div class="enviar"><button id="mic" title="Hablar">🎤</button><input id="txt" placeholder="Escribile a Tadi..." maxlength="400" enterkeyhint="send"><button id="env">➤</button></div>
+    </section>
+    <section class="tab" id="t-avisos">
+      <div class="card"><h4>⏰ Recordatorios</h4><div class="inf">Tadi te avisa con una notificación todos los días a esa hora, aunque la app esté cerrada.</div><div id="recs"></div><button class="bk" id="addRec">+ Agregar recordatorio</button></div>
+      <div class="card"><h4>🐾 Avisos de Tadi</h4><label class="sw"><input type="checkbox" id="avisoNec"> Avisarme cuando Tadi tenga hambre o quiera mimos</label><div class="inf">Si cerrás la app, Tadi calcula cuándo va a necesitarte y te manda una notificación.</div></div>
+    </section>
+    <section class="tab" id="t-ajustes"><div id="ajustes"></div></section>
+  </main>
+</div>
+<script src="gfx.js"></script>
+<script src="sound.js"></script>
+<script src="pet.js"></script>
+<script src="ia.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
