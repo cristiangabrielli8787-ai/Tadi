@@ -37,7 +37,8 @@ public class IA {
                 b.addText(o.optString("x"));
                 cs[i] = b.build();
             }
-            ListenableFuture<GenerateContentResponse> f = m.generateContent(cs);
+            if (cs.length == 0) { r.listo(400, "sin mensajes"); return; }
+            ListenableFuture<GenerateContentResponse> f = m.generateContent(cs[0], java.util.Arrays.copyOfRange(cs, 1, cs.length));
             Futures.addCallback(f, new FutureCallback<GenerateContentResponse>() {
                 @Override
                 public void onSuccess(GenerateContentResponse res) {
