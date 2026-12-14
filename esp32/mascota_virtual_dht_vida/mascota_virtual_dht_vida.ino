@@ -2716,21 +2716,6 @@ void hEstado() {
   t += "," + String(peso, 1) + "," + String((int)higiene) + "," + String((int)disciplina);
   web.send(200, "text/plain", t);
 }
-// enlace con la app del celular: todo el estado y el sensor en JSON
-void hSync() {
-  String j = "{\"tadi\":1,\"nombre\":\"";
-  for (int i = 0; nombre[i] && i < 11; i++) { char c = nombre[i]; if (c >= 32 && c != '"' && c != '\\') j += c; }
-  j += "\",\"comida\":" + String((int)comida) + ",\"energia\":" + String((int)energia) + ",\"animo\":" + String((int)animo);
-  j += ",\"atencion\":" + String((int)atencion) + ",\"enojo\":" + String((int)enojo) + ",\"afecto\":" + String(afecto, 1);
-  j += ",\"higiene\":" + String((int)higiene) + ",\"disciplina\":" + String((int)disciplina) + ",\"peso\":" + String(peso, 1);
-  j += ",\"cacas\":" + String(cacas) + ",\"enferma\":" + String(enferma ? 1 : 0) + ",\"dormida\":" + String(dormida ? 1 : 0);
-  j += ",\"luz\":" + String(luzApagada ? 1 : 0) + ",\"edadMin\":" + String(edadMin) + ",\"etapa\":" + String((int)etapa);
-  j += ",\"mood\":" + String((int)calcMood(millis()));
-  j += ",\"amb\":" + String(ambOk ? 1 : 0) + ",\"temp\":" + (ambOk ? String(ambT, 1) : String("0")) + ",\"hum\":" + String(ambOk ? ambH : 0);
-  j += "}";
-  web.sendHeader("Access-Control-Allow-Origin", "*");
-  web.send(200, "application/json", j);
-}
 void hCantar() { pedido = 1; web.send(200, "text/plain", "ok"); }
 void hBailar() { pedido = 2; web.send(200, "text/plain", "ok"); }
 void hReset() {
@@ -2739,8 +2724,8 @@ void hReset() {
   guardar();
   web.send(200, "text/plain", "ok");
 }
-void hAccion() { pedido = web.arg("c").toInt(); web.sendHeader("Access-Control-Allow-Origin", "*"); web.send(200, "text/plain", "ok"); }
-void hPantalla() { web.sendHeader("Access-Control-Allow-Origin", "*"); web.send_P(200, "application/octet-stream", (const char*)d.getBuffer(), 1024); }
+void hAccion() { pedido = web.arg("c").toInt(); web.send(200, "text/plain", "ok"); }
+void hPantalla() { web.send_P(200, "application/octet-stream", (const char*)d.getBuffer(), 1024); }
 void hRecord() { recDino = 0; guardar(); web.send(200, "text/plain", "ok"); }
 void pantallaWifi() {
   d.clearDisplay(); d.setTextColor(C_W); d.setTextSize(1);
@@ -3531,7 +3516,6 @@ void rutasWeb() {
   web.on("/icono.svg", []() { web.send(200, "image/svg+xml", "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='#14103a'/><ellipse cx='33' cy='46' rx='13' ry='18' fill='#fff'/><ellipse cx='67' cy='46' rx='13' ry='18' fill='#fff'/><circle cx='36' cy='50' r='7' fill='#14103a'/><circle cx='64' cy='50' r='7' fill='#14103a'/></svg>"); });
   web.on("/g", guardarWeb);
   web.on("/e", hEstado);
-  web.on("/sync", hSync);
   web.on("/p", hPantalla);
   web.on("/a", hAccion);
   web.on("/cantar", hCantar);

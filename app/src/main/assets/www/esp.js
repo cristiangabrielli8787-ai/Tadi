@@ -15,11 +15,24 @@ function espPedir(id, ruta) {
     let s = ''; new Uint8Array(b).forEach(x => s += String.fromCharCode(x)); window.__onEsp({ id, ok: r.ok, b64: btoa(s) });
   }) : r.text().then(t => window.__onEsp({ id, ok: r.ok, txt: t }))).catch(() => window.__onEsp({ id, ok: false }));
 }
+// el ESP32 ya tiene la ruta /e (la que usa su pagina web): numeros separados por comas
+// comida,energia,animo,atencion,enojo,afecto,hora,mood,etapa,edadHoras,cacas,enferma,climaT,climaEst,tempPieza,humPieza,peso,higiene,disciplina
+function espLeer(txt) {
+  if (!txt) return null;
+  const t = String(txt).trim();
+  if (t[0] === '{') { try { return JSON.parse(t); } catch (e) { return null; } }
+  const v = t.split(',');
+  if (v.length < 16 || isNaN(parseFloat(v[0]))) return null;
+  const n = i => parseFloat(v[i]);
+  const amb = v[14] !== 'x' && !isNaN(n(14));
+  return { tadi: 1, nombre: '', comida: n(0), energia: n(1), animo: n(2), atencion: n(3), enojo: n(4), afecto: n(5), mood: n(7), etapa: n(8),
+    cacas: n(10), enferma: n(11), dormida: n(7) === 2 ? 1 : 0, amb: amb ? 1 : 0, temp: amb ? n(14) : 0, hum: amb ? n(15) : 0,
+    peso: v.length > 16 ? n(16) : undefined, higiene: v.length > 17 ? n(17) : undefined, disciplina: v.length > 18 ? n(18) : undefined };
+}
 window.__onEsp = function (o) {
   if (o.id === 'sync') {
     ESP.enVuelo = false;
-    let d = null;
-    try { d = JSON.parse(o.txt); } catch (e) { }
+    const d = espLeer(o.txt);
     if (!o.ok || !d || !d.tadi) {
       if (++ESP.fallas >= 3 && ESP.ok) { ESP.ok = false; uiEsp(); }
       return;
@@ -33,7 +46,7 @@ window.__onEsp = function (o) {
     ESP.tPant = 0;
     if (o.ok && o.b64) dibujarPantallaEsp(o.b64);
   } else if (o.id === 'prueba') {
-    let d = null; try { d = JSON.parse(o.txt); } catch (e) { }
+    const d = espLeer(o.txt);
     if (o.ok && d && d.tadi) { P.espOn = true; guardar(); ESP.fallas = 0; window.__onEsp({ id: 'sync', ok: true, txt: o.txt }); }
     else { ESP.ok = false; uiEsp(); if (typeof toast === 'function') toast('No contesta en ' + P.espIp + '. ¿Está prendida y con "Mantener conectada"?', 4500); }
   }
@@ -48,7 +61,7 @@ function espAdoptar(d) {
   if (typeof d.cacas === 'number') P.cacas = Math.max(0, Math.min(3, d.cacas));
   P.enferma = !!d.enferma;
   if (!!d.dormida !== !!P.dormida) { P.dormida = !!d.dormida; if (!P.dormida) P.luzApagada = false; }
-  P.luzApagada = P.dormida && !!d.luz;
+  if (typeof d.luz === 'number') P.luzApagada = P.dormida && !!d.luz;
   espCopiando = false;
 }
 // lo que hacés en la app tambien le pasa al ESP32 (si no esta a mano, queda en fila para cuando vuelvas a casa)
@@ -90,7 +103,7 @@ function espTick(now) {
     ESP.pausaHasta = Date.now() + 7000;
     return;
   }
-  if (now - ESP.tPedido > 4000 && (!ESP.enVuelo || now - ESP.tPedido > 9000)) { ESP.tPedido = now; ESP.enVuelo = true; espPedir('sync', 'sync'); }
+  if (now - ESP.tPedido > 4000 && (!ESP.enVuelo || now - ESP.tPedido > 9000)) { ESP.tPedido = now; ESP.enVuelo = true; espPedir('sync', 'e'); }
   if (ESP.pantalla && ESP.ok && !ESP.tPant) { ESP.tPant = now; espPedir('pant', 'p'); }
   if (ESP.tPant && now - ESP.tPant > 4000) ESP.tPant = 0;
 }
@@ -107,7 +120,7 @@ window.__onEspBusqueda = function (o) {
   else if (o.fin || o.ok === false) { if (typeof toast === 'function') toast('No la encontré. Fijate que esté prendida, en el mismo WiFi y con "Mantener conectada". Si no, escribí la dirección que muestra la pantallita.', 6000); }
   uiEsp();
 };
-function espProbar() { if (P.espIp) espPedir('prueba', 'sync'); }
+function espProbar() { if (P.espIp) espPedir('prueba', 'e'); }
 
 // ---------- pantalla en vivo (los 1024 bytes de la OLED) ----------
 function dibujarPantallaEsp(b64) {

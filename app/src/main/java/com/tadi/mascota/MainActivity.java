@@ -309,7 +309,7 @@ public class MainActivity extends ComponentActivity {
         }
 
         // ---------- enlace con el Tadi del ESP32 (por el WiFi de casa) ----------
-        /** Recorre la red de casa (x.x.x.1 a x.x.x.254) buscando un ESP32 que conteste /sync. Responde en __onEspBusqueda. */
+        /** Recorre la red de casa (x.x.x.1 a x.x.x.254) buscando un ESP32 que conteste /e (su estado). Responde en __onEspBusqueda. */
         @JavascriptInterface
         public void espBuscar() {
             new Thread(() -> {
@@ -331,12 +331,12 @@ public class MainActivity extends ComponentActivity {
                     ex.submit(() -> {
                         if (hallado.get()) return;
                         try {
-                            java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL("http://" + ip + "/sync").openConnection();
+                            java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL("http://" + ip + "/e").openConnection();
                             con.setConnectTimeout(800); con.setReadTimeout(1500);
                             if (con.getResponseCode() != 200) return;
                             java.io.InputStream in = con.getInputStream();
                             byte[] buf = new byte[64]; int n = in.read(buf); in.close();
-                            if (n > 0 && new String(buf, 0, n, "UTF-8").contains("\"tadi\":1") && hallado.compareAndSet(false, true))
+                            if (n > 0 && new String(buf, 0, n, "UTF-8").matches("(?s)^-?\\d+,-?\\d+,-?\\d+,-?\\d+,.*") && hallado.compareAndSet(false, true))
                                 enviar("__onEspBusqueda", new JSONObject().put("ok", true).put("ip", ip).toString());
                         } catch (Exception ignored) { }
                     });
