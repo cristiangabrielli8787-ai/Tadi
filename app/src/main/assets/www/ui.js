@@ -127,7 +127,7 @@ function pintarCuidar() {
     $('b-' + b[0]).style.width = v + '%'; $('v-' + b[0]).textContent = v;
   }
   const dias = fl(P.edadMin / 1440), hs = fl((P.edadMin % 1440) / 60);
-  $('info').innerHTML = `Edad: <b>${dias} d ${hs} h</b> · ${etapaNombre()} · Peso: <b>${P.peso.toFixed(1)} g</b><br>Afecto: <b>${Math.round(P.afecto)}</b> (${afe() > 0 ? 'cariñosa' : (afe() < 0 ? 'distante' : 'neutral')}) · Caquitas: <b>${P.cacas}</b>${P.enferma ? ' · <b style="color:#ff9a9a">Enferma (' + P.dosis + ' dosis)</b>' : ''}${regaloListo() ? ' · 🎁 <b>¡Hay regalo!</b>' : ''}`;
+  $('info').innerHTML = `Edad: <b>${dias} d ${hs} h</b> · ${etapaNombre()} · Peso: <b>${P.peso.toFixed(1)} g</b><br>Afecto: <b>${Math.round(P.afecto)}</b> (${afe() > 0 ? 'cariñosa' : (afe() < 0 ? 'distante' : 'neutral')}) · Caquitas: <b>${P.cacas}</b>${typeof espAmbienteTexto === 'function' ? espAmbienteTexto() : ''}${P.enferma ? ' · <b style="color:#ff9a9a">Enferma (' + P.dosis + ' dosis)</b>' : ''}${regaloListo() ? ' · 🎁 <b>¡Hay regalo!</b>' : ''}`;
   const prog = Math.round(creceProgreso() * 100);
   $('crece').innerHTML = etapa >= 2 ? '🌳 <b>Ya es adulta</b> · bien cuidada ' + fl(P.crece / 1440) + ' días' :
     (etapa === 0 ? '🍼 Bebé' : '🌱 Joven') + ' · creciendo hacia <b>' + (etapa === 0 ? 'Joven' : 'Adulta') + '</b>: ' + prog + '%' +
@@ -204,6 +204,7 @@ function uiTelefono() {
   ['notifOn', 'soloMensajes', 'leerNotif', 'leerTexto', 'bailarMusica'].forEach(k => $(k).checked = !!P[k]);
   if (ultFoto) uiFoto();
   uiMusica(); uiAvisos();
+  if (typeof uiEsp === 'function') uiEsp();
 }
 function esc_(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 

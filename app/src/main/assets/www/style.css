@@ -128,3 +128,6 @@ body.animal .bez{padding:6px;background:#1b1464}
 body.lite .soloLite{display:block}
 body.lite .soloCompleta{display:none}
 .climaAhora{font-size:15px;margin:6px 0;color:#fff}
+
+#espPant{width:100%;image-rendering:pixelated;border-radius:10px;margin-top:8px;background:#04060f;border:3px solid #2a2470}
+#espIp{width:100%}

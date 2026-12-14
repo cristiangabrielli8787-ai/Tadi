@@ -57,6 +57,19 @@
         <button class="bk grande" id="mic">🎤 Tocá y decile algo</button>
         <div class="inf" id="ultOrden">Probá: "sacame una foto", "poné música", "siguiente canción", "comé una fruta", "bailá", "andá a dormir", "¿quién me escribió?", "contame un chiste".</div>
       </div>
+      <div class="card" id="cardEsp"><h4>🔗 Tadi del ESP32</h4>
+        <div class="ahora" id="espEstado">-</div>
+        <label class="sw"><input type="checkbox" id="espOn"> Enlazar con el Tadi del ESP32 (la misma mascota en los dos)</label>
+        <div class="dos"><button class="bk" id="espBuscar">🔎 Buscar en mi WiFi</button></div>
+        <label>O escribí la dirección que muestra su pantallita</label><input id="espIp" maxlength="15" inputmode="decimal" placeholder="Ej: 192.168.0.23">
+        <div class="inf">El ESP32 tiene que estar en el mismo WiFi y con <b>"Mantener conectada"</b> activado en su página de ajustes. El estado lo manda el ESP32: lo que le hacés en la app también le pasa a él, y si estás fuera de casa se lo pasa cuando volvés.</div>
+        <div id="espCtl" style="display:none">
+          <div class="inf" id="espSensor"></div>
+          <h5>Control remoto</h5><div class="grid" id="espBotones"></div>
+          <label class="sw"><input type="checkbox" id="espVerPant"> Ver su pantalla en vivo</label>
+          <canvas id="espPant" width="128" height="64" style="display:none"></canvas>
+        </div>
+      </div>
       <div class="card"><h4>📸 Fotos</h4>
         <div class="dos"><button class="bk" id="fotoSelfie">🤳 Selfie</button><button class="bk" id="fotoAtras">📷 Cámara de atrás</button></div>
         <div class="inf">Tadi cuenta 3, 2, 1 y saca la foto. Se guarda en tu galería, en la carpeta <b>Tadi</b>.</div>
@@ -109,6 +122,7 @@
 <script src="cartoon.js"></script>
 <script src="telefono.js"></script>
 <script src="mundo.js"></script>
+<script src="esp.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

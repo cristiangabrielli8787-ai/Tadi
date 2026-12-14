@@ -34,7 +34,7 @@
         android:roundIcon="@drawable/ic_tadi"
         android:label="Tadi"
         android:theme="@style/Tema"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"

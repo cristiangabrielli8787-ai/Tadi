@@ -6,6 +6,8 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -40,6 +42,8 @@ public class MainActivity extends ComponentActivity {
     private boolean ttsOk = false;
     private Camara camara;
     static boolean enPrimerPlano = false;
+    private NsdManager nsd;
+    private NsdManager.DiscoveryListener busqueda;
 
     /** Manda un evento a la pantalla de Tadi (si la app esta abierta). */
     static void enviar(String fn, String json) {
@@ -112,8 +116,14 @@ public class MainActivity extends ComponentActivity {
         js("window.__onResume && window.__onResume()");
     }
 
+    void pararBusqueda() {
+        try { if (nsd != null && busqueda != null) nsd.stopServiceDiscovery(busqueda); } catch (Exception ignored) { }
+        busqueda = null;
+    }
+
     @Override
     protected void onDestroy() {
+        pararBusqueda();
         if (tts != null) tts.shutdown();
         if (activa.get() == this) activa = new WeakReference<>(null);
         web.destroy();
@@ -305,6 +315,68 @@ public class MainActivity extends ComponentActivity {
                     try { o.put("ok", false); o.put("txt", ""); } catch (Exception ignored) { }
                 }
                 enviar("__onHttp", o.toString());
+            }).start();
+        }
+
+        // ---------- enlace con el Tadi del ESP32 (por el WiFi de casa) ----------
+        /** Busca en el WiFi un ESP32 que se anuncia como "_tadi._tcp". Responde en __onEspBusqueda. */
+        @JavascriptInterface
+        public void espBuscar() {
+            runOnUiThread(() -> {
+                try {
+                    if (nsd == null) nsd = (NsdManager) getSystemService(NSD_SERVICE);
+                    pararBusqueda();
+                    busqueda = new NsdManager.DiscoveryListener() {
+                        @Override public void onStartDiscoveryFailed(String t, int e) { enviar("__onEspBusqueda", "{\"ok\":false}"); }
+                        @Override public void onStopDiscoveryFailed(String t, int e) { }
+                        @Override public void onDiscoveryStarted(String t) { }
+                        @Override public void onDiscoveryStopped(String t) { }
+                        @Override public void onServiceLost(NsdServiceInfo s) { }
+                        @Override public void onServiceFound(NsdServiceInfo s) {
+                            try {
+                                nsd.resolveService(s, new NsdManager.ResolveListener() {
+                                    @Override public void onResolveFailed(NsdServiceInfo r, int e) { }
+                                    @Override public void onServiceResolved(NsdServiceInfo r) {
+                                        try {
+                                            String ip = r.getHost().getHostAddress();
+                                            enviar("__onEspBusqueda", new JSONObject().put("ok", true).put("ip", ip).toString());
+                                        } catch (Exception ignored) { }
+                                        runOnUiThread(MainActivity.this::pararBusqueda);
+                                    }
+                                });
+                            } catch (Exception ignored) { }
+                        }
+                    };
+                    nsd.discoverServices("_tadi._tcp", NsdManager.PROTOCOL_DNS_SD, busqueda);
+                    web.postDelayed(() -> { if (busqueda != null) { pararBusqueda(); enviar("__onEspBusqueda", "{\"fin\":true}"); } }, 12000);
+                } catch (Exception e) { enviar("__onEspBusqueda", "{\"ok\":false}"); }
+            });
+        }
+
+        /** Le pide algo al ESP32 (solo a direcciones de la red de casa). Responde en __onEsp. */
+        @JavascriptInterface
+        public void espGet(final String id, final String ip, final String ruta) {
+            if (ip == null || !ip.matches("^(10\\.\\d{1,3}|192\\.168|172\\.(1[6-9]|2\\d|3[01]))\\.\\d{1,3}\\.\\d{1,3}$")) return;
+            if (ruta == null || !ruta.matches("^[a-z]{1,8}(\\?[a-z0-9=&]{0,40})?$")) return;
+            new Thread(() -> {
+                JSONObject o = new JSONObject();
+                try {
+                    o.put("id", id);
+                    java.net.HttpURLConnection con = (java.net.HttpURLConnection) new java.net.URL("http://" + ip + "/" + ruta).openConnection();
+                    con.setConnectTimeout(3000); con.setReadTimeout(4000);
+                    int code = con.getResponseCode();
+                    java.io.InputStream in = con.getInputStream();
+                    java.io.ByteArrayOutputStream b = new java.io.ByteArrayOutputStream();
+                    byte[] buf = new byte[2048]; int n;
+                    while ((n = in.read(buf)) > 0 && b.size() < 20000) b.write(buf, 0, n);
+                    in.close();
+                    o.put("ok", code == 200);
+                    if (ruta.startsWith("p")) o.put("b64", android.util.Base64.encodeToString(b.toByteArray(), android.util.Base64.NO_WRAP));
+                    else o.put("txt", b.toString("UTF-8"));
+                } catch (Exception ex) {
+                    try { o.put("ok", false); } catch (Exception ignored) { }
+                }
+                enviar("__onEsp", o.toString());
             }).start();
         }
 

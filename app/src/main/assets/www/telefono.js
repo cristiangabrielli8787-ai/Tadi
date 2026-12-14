@@ -266,6 +266,7 @@ function leerNovedades() {
   const pend = o.pend || [];
   let comidas = 0, mimos = 0;
   for (const a of pend) {
+    if (typeof espAccion === 'function' && (a.a === 'comer' || a.a === 'mimos')) espAccion(a.a, 0);
     if (a.a === 'comer') { comidas++; P.comida = c100(P.comida + 20); P.animo = c100(P.animo + 3); P.cnt[0]++; metaSuma(0); P.peso += 1; }
     else if (a.a === 'dormir') { if (!P.dormida) { P.dormida = true; } }
     else if (a.a === 'despertar') { if (P.dormida) { P.dormida = false; P.luzApagada = false; } }
