@@ -488,7 +488,7 @@ const ACC_DIB = {
   },
 };
 // cabeza de cada mascota en caricatura: [centro y, radio x, radio y]
-const CAB = { perro: [150, 120, 104], gato: [152, 120, 100], conejo: [162, 112, 98], cobayo: [158, 128, 104], cacatua: [156, 112, 104], hamster: [154, 122, 104], huron: [156, 108, 108], erizo: [178, 98, 86], gecko: [160, 130, 96], ajolote: [160, 134, 96] };
+const CAB = { perro: [150, 120, 104], gato: [152, 120, 100], conejo: [162, 112, 98], cobayo: [158, 128, 104], cacatua: [156, 112, 104], hamster: [154, 122, 104], huron: [156, 108, 108], erizo: [178, 98, 86], gecko: [160, 130, 96], ajolote: [160, 134, 96], brasa: [148, 122, 100], escarcha: [148, 122, 100], musgo: [148, 122, 100], lavanda: [148, 122, 100], sol: [148, 122, 100], marea: [148, 122, 100] };
 function accCartoon(c, now, m, sp, r) {
   const k = CAB[P.especie] || CAB.perro;
   const top = { x: 200, y: P.especie === 'erizo' ? 62 : k[0] - k[1] * 0.0 - k[2] * 0.9, w: k[1] * 0.95, ang: 0 };
@@ -533,7 +533,7 @@ function cargarEstilo(estilo, cb) {
 function precargarEstilo(estilo, cb) {
   if (estilo === 'dibujo') { cb && cb(); return; }
   let falta = 0;
-  for (const e of ESPECIE_ORDEN) { const o = imgDe(estilo, e); if (!o.ok) { falta++; o.cbs.push(() => { if (--falta === 0 && cb) cb(); }); } }
+  for (const e of ESPECIE_ORDEN.filter(e => IMG_DATOS[estilo] && IMG_DATOS[estilo][e])) { const o = imgDe(estilo, e); if (!o.ok) { falta++; o.cbs.push(() => { if (--falta === 0 && cb) cb(); }); } }
   if (!falta && cb) cb();
 }
 // bordes suaves a los costados y arriba, y un fondo borroso para rellenar

@@ -333,6 +333,109 @@ const ESPECIES = {
   },
 };
 const ESPECIE_ORDEN = ['perro', 'gato', 'conejo', 'cobayo', 'cacatua', 'hamster', 'huron', 'erizo', 'gecko', 'ajolote'];
+// ---------- dragones (disenos propios) ----------
+function cuernos(c, tipo, col) {
+  const os = tono2(col, -0.45);
+  for (const s of [-1, 1]) {
+    c.save();
+    if (tipo === 'curvos') {
+      c.beginPath(); c.moveTo(200 + s * 32, 76); c.quadraticCurveTo(200 + s * 62, 34, 200 + s * 106, 8); c.quadraticCurveTo(200 + s * 100, 58, 200 + s * 78, 84); c.closePath();
+    } else if (tipo === 'rectos') {
+      c.beginPath(); c.moveTo(200 + s * 38, 72); c.lineTo(200 + s * 66, 4); c.lineTo(200 + s * 64, 80); c.closePath();
+    } else if (tipo === 'cristal') {
+      c.beginPath(); c.moveTo(200 + s * 36, 74); c.lineTo(200 + s * 52, 24); c.lineTo(200 + s * 72, 2); c.lineTo(200 + s * 76, 38); c.lineTo(200 + s * 66, 80); c.closePath();
+    } else {   // carnero: espiral al costado
+      c.lineCap = 'round';
+      c.beginPath(); for (let i = 0; i <= 40; i++) { const a = -1.6 + i / 40 * 4.6, r = 40 - i * 0.62; const x = 200 + s * (104 + Math.cos(a) * r), y = 96 + Math.sin(a) * r; i ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.strokeStyle = os; c.lineWidth = 24; c.stroke(); c.strokeStyle = col; c.lineWidth = 19; c.stroke();
+      for (let i = 4; i < 36; i += 5) { const a = -1.6 + i / 40 * 4.6, r = 40 - i * 0.62; const x = 200 + s * (104 + Math.cos(a) * r), y = 96 + Math.sin(a) * r; circ(c, x, y, 3, tono2(col, -0.2)); }
+      c.restore(); continue;
+    }
+    const g = c.createLinearGradient(200 + s * 40, 80, 200 + s * 90, 0); g.addColorStop(0, tono2(col, -0.1)); g.addColorStop(1, tono2(col, 0.25));
+    c.fillStyle = g; c.fill(); c.strokeStyle = os; c.lineWidth = 3; c.stroke();
+    if (tipo === 'cristal') { linea(c, [200 + s * 52, 24, 200 + s * 60, 76], '#ffffffaa', 2); elip(c, 200 + s * 62, 34, 4, 10, '#ffffffcc'); }
+    else for (const k of [0.3, 0.5, 0.7]) { const x = 200 + s * (44 + k * (tipo === 'rectos' ? 22 : 50)), y = 74 - k * 62; curva(c, x - 8, y + 4, x, y + 8, x + 8, y + 2, os, 2); }
+    c.restore();
+  }
+}
+function cresta(c, tipo, col, t) {
+  const os = tono2(col, -0.4);
+  if (tipo === 'crin') { for (let i = 0; i < 9; i++) { const a = -2.6 + i * 0.27; peludo(c, 200 + Math.cos(a) * 112, 150 + Math.sin(a) * 100, 24, 22, col, { tufo: 0.08, textura: false, lw: 2 }); } return; }
+  if (tipo === 'aletas') {
+    for (const s of [-1, 1]) {
+      c.save(); c.translate(200 + s * 112, 138); c.rotate(s * (0.15 + Math.sin(t / 500) * 0.06));
+      c.beginPath(); c.moveTo(0, 30); for (let k = 0; k <= 4; k++) { const a = -1.3 + k * 0.32; c.quadraticCurveTo(s * Math.cos(a - 0.16) * 70, Math.sin(a - 0.16) * 70, s * Math.cos(a) * 62, Math.sin(a) * 62); }
+      c.lineTo(0, 30); c.fillStyle = col + 'cc'; c.fill(); c.strokeStyle = os; c.lineWidth = 2.5; c.stroke();
+      for (let k = 0; k <= 4; k++) { const a = -1.3 + k * 0.32; linea(c, [0, 28, s * Math.cos(a) * 58, Math.sin(a) * 58], os, 2); }
+      c.restore();
+    }
+    return;
+  }
+  for (let i = 0; i < 7; i++) {
+    const a = -2.55 + i * 0.32, x = 200 + Math.cos(a) * 104, y = 150 + Math.sin(a) * 92;
+    c.save(); c.translate(x, y); c.rotate(a + Math.PI / 2);
+    if (tipo === 'hojas') { elip(c, 0, -20, 11, 24, col, os, 0, 2.5); linea(c, [0, -2, 0, -38], os, 1.5); }
+    else { c.beginPath(); c.moveTo(-13, 4); c.lineTo(0, -26 - (i % 2) * 6); c.lineTo(13, 4); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = os; c.lineWidth = 2.5; c.stroke(); }
+    c.restore();
+  }
+}
+function alitas(c, col, t) {
+  const os = tono2(col, -0.45), mem = tono2(col, -0.12);
+  for (const s of [-1, 1]) {
+    c.save(); c.translate(200 + s * 120, 262); c.rotate(s * (-0.35 + Math.sin(t / 420) * 0.12)); c.scale(s, 1);
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(20, -70); c.quadraticCurveTo(46, -60, 62, -40); c.quadraticCurveTo(54, -30, 58, -14); c.quadraticCurveTo(44, -12, 40, 2); c.quadraticCurveTo(24, -2, 16, 12); c.closePath();
+    c.fillStyle = mem; c.fill(); c.strokeStyle = os; c.lineWidth = 3; c.stroke();
+    linea(c, [0, 0, 20, -70], os, 4); linea(c, [6, -20, 58, -14], os, 2); linea(c, [8, -10, 40, 2], os, 2);
+    c.restore();
+  }
+}
+function dragon(o) {
+  const os = tono2(o.piel, -0.42), hocico = o.hocico;
+  return {
+    nombre: o.nombre, emoji: '🐉', piel: o.piel, fondo: o.fondo,
+    ojo: { x: 58, y: 140, r: 32, iris: o.iris, aro: o.aro }, boca: 232, ceja: tono2(o.piel, -0.4), sonrisaAncha: true, lengua: true, dragon: true,
+    atras(c, t) {
+      alitas(c, o.piel, t);
+      peludo(c, 200, 300, 118, 64, o.piel, { tufo: 0, textura: false, borde: os, lw: 3 });
+      elip(c, 200, 300, 58, 52, hocico, os, 0, 2); for (const y of [262, 276, 290]) curva(c, 152, y, 200, y + 8, 248, y, tono2(hocico, -0.25), 2);
+      cresta(c, o.cresta, o.crestaC, t);
+      cuernos(c, o.cuernos, o.cuernoC);
+      for (const s of [-1, 1]) for (const k of [0, 1]) { c.save(); c.translate(200 + s * (116 - k * 6), 168 + k * 26); c.rotate(s * (1.2 + k * 0.3)); c.beginPath(); c.moveTo(-10, 0); c.lineTo(0, -24); c.lineTo(10, 0); c.closePath(); c.fillStyle = o.crestaC; c.fill(); c.strokeStyle = tono2(o.crestaC, -0.4); c.lineWidth = 2; c.stroke(); c.restore(); }
+    },
+    cabeza(c) {
+      peludo(c, 200, 148, 122, 100, o.piel, { tufo: 0, textura: false, borde: os, lw: 3 });
+      c.save(); c.beginPath(); c.ellipse(200, 148, 120, 98, 0, 0, Math.PI * 2); c.clip();
+      for (let y = 66; y < 130; y += 16) for (let x = 120 + ((y / 16) % 2) * 12; x < 290; x += 24) { if (Math.abs(x - 200) < 30 && y > 100) continue; curva(c, x - 9, y, x, y + 7, x + 9, y, tono2(o.piel, -0.14), 2); }
+      if (o.manchas) for (const [x, y, r] of [[104, 120, 8], [298, 116, 9], [120, 96, 5], [280, 92, 6]]) circ(c, x, y, r, o.manchas);
+      c.restore();
+      const g = c.createRadialGradient(200, 196, 10, 200, 208, 90); g.addColorStop(0, tono2(hocico, 0.15)); g.addColorStop(1, hocico);
+      elip(c, 200, 208, 82, 46, g, os, 0, 3);
+    },
+    frente(c, t, est) {
+      for (const s of [-1, 1]) { elip(c, 200 + s * 16, 194, 6, 4, tono2(o.piel, -0.55), null, s * 0.4); }
+      if (o.bigotes) for (const s of [-1, 1]) { curva(c, 200 + s * 60, 214, 200 + s * 120, 224, 200 + s * 150, 270 + Math.sin(t / 500) * 6, tono2(o.crestaC, -0.2), 4); }
+      // a veces le sale humito (o una llamita si esta contenta)
+      const f = (t % 7000) / 1000;
+      if (!est.dormida && f < 1.3) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
+        const kk = f / 1.3 + k * 0.18; if (kk > 1) continue;
+        c.save(); c.globalAlpha = (1 - kk) * 0.7;
+        if (est.feliz && o.fuego) { elip(c, 200 + s * (16 + kk * 18), 186 - kk * 50, 5 + kk * 5, 8 + kk * 6, kk < 0.4 ? '#ffd84a' : '#ff7a2a'); }
+        else circ(c, 200 + s * (16 + kk * 22), 186 - kk * 46, 5 + kk * 9, '#e8e8f0');
+        c.restore();
+      }
+    },
+  };
+}
+Object.assign(ESPECIES, {
+  brasa: dragon({ nombre: 'Dragón Brasa', piel: '#ff7a3d', hocico: '#ffd6a0', iris: '#7a2a00', aro: '#ffb020', cuernos: 'curvos', cuernoC: '#fff0d0', cresta: 'pinchos', crestaC: '#ffcf3a', fondo: ['#6a1a3a', '#ff9a5a'], fuego: true }),
+  escarcha: dragon({ nombre: 'Dragón Escarcha', piel: '#8fd3ff', hocico: '#eef9ff', iris: '#2a4a9a', aro: '#bfe6ff', cuernos: 'cristal', cuernoC: '#e8fbff', cresta: 'pinchos', crestaC: '#ffffff', fondo: ['#1b3a7a', '#9fd8ff'] }),
+  musgo: dragon({ nombre: 'Dragón Musgo', piel: '#7ccf6a', hocico: '#eaf7b8', iris: '#6a3a10', aro: '#f2c94c', cuernos: 'rectos', cuernoC: '#c9a26a', cresta: 'hojas', crestaC: '#3f9a4a', fondo: ['#1f5a3a', '#a8e6a0'], manchas: '#5aa84a' }),
+  lavanda: dragon({ nombre: 'Dragona Lavanda', piel: '#c8a2ff', hocico: '#fbe9ff', iris: '#6a2a8a', aro: '#ff9ad5', cuernos: 'curvos', cuernoC: '#fff2fa', cresta: 'crin', crestaC: '#ff9ccd', fondo: ['#4a2a7a', '#f0c0ff'] }),
+  sol: dragon({ nombre: 'Dragón Sol', piel: '#ffd24a', hocico: '#fff3c4', iris: '#8a4a00', aro: '#ff8a2a', cuernos: 'carnero', cuernoC: '#c97a2a', cresta: 'crin', crestaC: '#ff9a3a', fondo: ['#b8460a', '#ffe08a'], bigotes: true, fuego: true }),
+  marea: dragon({ nombre: 'Dragón Marea', piel: '#3fc9b8', hocico: '#d8fff4', iris: '#1a4a6a', aro: '#7ae0ff', cuernos: 'rectos', cuernoC: '#e0fff8', cresta: 'aletas', crestaC: '#2a8fd0', fondo: ['#0a4a6a', '#7ae6e0'], manchas: '#2aa89a' }),
+});
+ESPECIE_ORDEN.push('brasa', 'escarcha', 'musgo', 'lavanda', 'sol', 'marea');
+
 
 // ---------- ojos brillantes ----------
 // v: abierto | sorpresa | suplica | feliz | contento | cerrado | apretado | x | corazon | estrella | espiral | dinero
