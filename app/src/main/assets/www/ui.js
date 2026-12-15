@@ -144,7 +144,7 @@ function pintarCabecera() {
 }
 
 // ---------- Jugar ----------
-const JG = [['vibora', '🐍', 'Viborita', 'Comé frutas y no te choques'], ['salto', '🔷', 'Salto Geométrico', 'Saltá los picos al ritmo'], ['aventura', '🏝️', 'Aventura', 'Plataformas: llegá a la casita'], ['reflejos', '🚦', 'Reflejos', 'Apretá B cuando se prenda la luz verde'], ['simon', '🔵', 'Simón dice', 'Repetí la secuencia con A y B'], ['dino', '🦖', 'Dino', 'B salta, A se agacha'], ['lado', '👀', '¿Para qué lado?', 'Adiviná para dónde va a mirar']];
+const JG = [['vibora', '🐍', 'Viborita', 'Comé frutas y no te choques'], ['salto', '🔷', 'Salto Geométrico', 'Saltá los picos al ritmo'], ['aventura', '🏝️', 'Aventura', 'Plataformas: llegá a la casita'], ['tetris', '🧱', 'Tetris', 'Armá líneas completas'], ['reflejos', '🚦', 'Reflejos', 'Apretá B cuando se prenda la luz verde'], ['simon', '🔵', 'Simón dice', 'Repetí la secuencia con A y B'], ['dino', '🦖', 'Dino', 'B salta, A se agacha'], ['lado', '👀', '¿Para qué lado?', 'Adiviná para dónde va a mirar']];
 $('juegos').innerHTML = JG.map(j => `<button class=jg data-j=${j[0]}><i>${j[1]}</i><b>${j[2]}</b><small>${j[3]}</small></button>`).join('');
 document.querySelectorAll('.jg').forEach(b => b.onclick = () => { audioInit(); if (typeof JUEGOS2 !== 'undefined' && JUEGOS2[b.dataset.j]) { abrirJuego(b.dataset.j); return; } if (empezarJuego(b.dataset.j)) uiJuegoAbierto(b.dataset.j); });
 function uiJuegoAbierto(j) { document.body.classList.add('jugando'); toast(j === 'dino' ? 'B salta · A se agacha (o tocá los costados de la pantalla)' : 'Usá los botones A y B (o los costados de la pantalla)', 3000); }
@@ -158,7 +158,7 @@ function pintarJugar() {
   }
   const faltan = 30 - fl((P.edadMin % 43200) / 1440);
   const rj = P.recJ || {};
-  h += `<div class=inf>${P.metaOk ? '✅ ¡Metas completas!' : 'Completá las 3 para un premio.'} · Racha: <b>${P.racha || 0} días</b> · Cumple en <b>${faltan} días</b><br>Récords: dino <b>${P.recDino}</b> · viborita <b>${rj.vibora || 0}</b> · salto <b>${rj.salto || 0} m</b> · aventura <b>${rj.aventura || 0}</b></div>`;
+  h += `<div class=inf>${P.metaOk ? '✅ ¡Metas completas!' : 'Completá las 3 para un premio.'} · Racha: <b>${P.racha || 0} días</b> · Cumple en <b>${faltan} días</b><br>Récords: dino <b>${P.recDino}</b> · viborita <b>${rj.vibora || 0}</b> · salto <b>${rj.salto || 0} m</b> · aventura <b>${rj.aventura || 0}</b> · tetris <b>${rj.tetris || 0}</b></div>`;
   $('metas').innerHTML = h;
   $('logros').innerHTML = LOGNOM.map((n, i) => `<div class="lg${(P.logros & (1 << i)) ? ' ok' : ''}"><i>${LOGICO[i]}</i>${(P.logros & (1 << i)) ? n : LOGDESC[i]}</div>`).join('');
 }

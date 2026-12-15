@@ -612,7 +612,7 @@ function pintarImagen(c, now, m, v) {
   c.save();
   c.translate(200 + v.dx + v.pxv * 3, CH + 16 + v.dy);
   c.rotate(v.rot * 0.7);
-  c.scale(resp, resp * v.estira);
+  c.scale(resp * (v.sx || 1) * (v.esc || 1), resp * v.estira * (v.esc || 1));
   c.drawImage(o.suave, -dispW / 2, -dispH, dispW, dispH);
   const X = fx => -dispW / 2 + fx * dispW, Y = fy => -dispH + fy * dispH;
   const ojos = d.ojos.map(e => [X(e[0]), Y(e[1]), e[2] * dispW, e[3], e[4]]);

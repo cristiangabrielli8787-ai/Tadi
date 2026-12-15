@@ -589,12 +589,24 @@ function dibujarAnimal(c0, now, m, op) {
     else { vOjo = 'abierto'; boca = 'triste'; ceja = 1; pyv = 0.5; est.triste = true; brillo = true; }
   }
   if (aun(now, headNoFin)) { dx = Math.sin((now - (headNoFin - 1000)) / 110) * 14; ceja = -0.5; boca = 'puchero'; }
+  // vida propia: cosas que hace sola (pasear, saltar, estirarse, esconderse...)
+  let sxV = 1, escV = 1;
+  if (!op.quieto && typeof vidaPropia === 'function') {
+    const v = vidaPropia(now, m);
+    if (v) {
+      dx += v.dx; dy += v.dy; rot += v.rot; estira *= v.est; sxV = v.sx; escV = v.esc;
+      if (v.vOjo) vOjo = v.vOjo; if (v.boca) boca = v.boca;
+      if (v.pxv !== undefined) pxv = v.pxv; if (v.pyv !== undefined) pyv = v.pyv;
+      if (v.ceja !== undefined) ceja = v.ceja; if (v.parpado !== undefined) parpado = Math.max(parpado, v.parpado);
+      if (v.brillo) brillo = true; if (v.mej) mejillas = true;
+    }
+  }
   est.bocaAbierta = { grande: 2.2, abierta: 1.6, risa: 3, bostezo: 3, o: 1.5, oChica: 0.8, come: (fl(now / 180) % 2) * 2, habla: (fl(now / 70) % 3) * 0.8, ondas: 0.5 }[boca] || 0;
   est.feliz = est.feliz || vOjo === 'feliz' || vOjo === 'contento';
   if (tinte) { const cc = capaDe(c0); c = cc.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cc.width, cc.height); c.setTransform(c0.getTransform()); }
   c.save();
   if (typeof usaImagen === 'function' && usaImagen()) {      // estilo ilustracion o foto
-    pintarImagen(c, now, m, { vOjo, abierto, parpado, angulo, dx, dy, rot, estira, mejillas, tinte, brillo, pxv, triste: est.triste, guino: est.guino, esc: esc_, dorm });
+    pintarImagen(c, now, m, { sx: sxV, esc: escV, vOjo, abierto, parpado, angulo, dx, dy, rot, estira, mejillas, tinte, brillo, pxv, triste: est.triste, guino: est.guino, esc: esc_, dorm });
   } else {
   // cuerpo y cabeza
   const resp = 1 + Math.sin(now / 1900) * 0.012;
@@ -603,7 +615,7 @@ function dibujarAnimal(c0, now, m, op) {
     const eg = escalaEtapa(); c.translate(200, 318); c.scale(eg, eg); c.translate(-200, -318);
     if (hayCabeza()) c.translate(0, 14);
   }
-  c.translate(CW / 2 + dx, CH / 2 + dy + 40); c.rotate(rot); c.scale(resp, resp * estira); c.translate(-CW / 2, -CH / 2 - 40);
+  c.translate(CW / 2 + dx, CH / 2 + dy + 40); c.rotate(rot); c.scale(resp * sxV * escV, resp * estira * escV); c.translate(-CW / 2, -CH / 2 - 40);
   sp.atras(c, now, est);
   sp.cabeza(c, now, est);
   if (tinte) { c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = tinte; c.fillRect(-50, -50, CW + 100, CH + 100); c.restore(); }
@@ -658,6 +670,7 @@ function dibujarAnimal(c0, now, m, op) {
   if (tinte) { c0.save(); c0.setTransform(1, 0, 0, 1, 0, 0); c0.drawImage(capaCanvas, 0, 0); c0.restore(); }
   c0.restore();
   if (typeof climaFrente === 'function') climaFrente(c0, now);
+  if (!op.quieto && typeof vidaExtras === 'function') vidaExtras(c0, now);
   if (typeof escAnim !== 'undefined' && escAnim && !op.quieto) escAnimC(c0, now, sp);
   if (!op.sinExtras) { extrasC(c0, now, m); if (typeof fxEstrellas === 'function') fxEstrellas(c0, now); }
 }

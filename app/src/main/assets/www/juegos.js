@@ -51,7 +51,11 @@ function armarPantallaJuego() {
   });
   cv.addEventListener('pointerup', e => {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * GW, y = (e.clientY - r.top) / r.height * GH;
-    if (p0 && JX.j && JX.j.desliz && !JX.s.fin) { const dx = x - p0.x, dy = y - p0.y; if (Math.max(Math.abs(dx), Math.abs(dy)) > 22) JX.j.desliz(JX.s, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : (dy > 0 ? 'aba' : 'arr')); }
+    if (p0 && JX.j && !JX.s.fin) {
+      const dx = x - p0.x, dy = y - p0.y, lejos = Math.max(Math.abs(dx), Math.abs(dy)) > 22;
+      if (lejos && JX.j.desliz) JX.j.desliz(JX.s, Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'der' : 'izq') : (dy > 0 ? 'aba' : 'arr'));
+      else if (!lejos && JX.j.tap) JX.j.tap(JX.s);
+    }
     if (JX.j && JX.j.toque && JX.s && !JX.s.fin) JX.j.toque(JX.s, x, y, false);
     p0 = null;
   });
@@ -80,6 +84,7 @@ function botonesJuego(tipo) {
   };
   if (tipo === 'flechas') { b('arr', '▲', 'arr'); b('izq', '◀', 'izq'); b('aba', '▼', 'aba'); b('der', '▶', 'der'); }
   else if (tipo === 'toque') b('salto', 'SALTAR', 'grande');
+  else if (tipo === 'tetris') { b('izq', '◀', 'izq'); b('arr', '⟳', 'gira'); b('der', '▶', 'der'); b('aba', '▼', 'aba'); b('caer', '⤓', 'caer'); }
   else { b('izq', '◀', 'izq'); b('der', '▶', 'der'); b('salto', 'SALTAR', 'salto'); }
 }
 function ajustarJuego() {
@@ -435,6 +440,109 @@ JUEGOS2.aventura = {
     c.restore();
     hud(c, '⭐ ' + s.monedas + '   Nivel ' + s.nivel, '❤️ ' + s.vidas);
     if (s.aviso > 0) { c.save(); c.globalAlpha = Math.min(1, s.aviso); c.fillStyle = '#1b1240'; c.font = 'bold 22px "Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.fillText('Nivel ' + s.nivel + ': ¡llegá a la casita!', GW / 2, 120); c.font = 'bold 15px "Trebuchet MS",sans-serif'; c.fillText('Saltá arriba de los bichos y pegale a las cajas desde abajo', GW / 2, 148); c.restore(); }
+  },
+};
+
+// =================== TETRIS ===================
+const TC = 23, TCOLS = 10, TFILAS = 20, TX0 = 12, TY0 = 56;
+const PIEZAS = {
+  I: { c: '#3fd8ff', f: [[0, 1], [1, 1], [2, 1], [3, 1]] }, O: { c: '#ffd84a', f: [[1, 0], [2, 0], [1, 1], [2, 1]] },
+  T: { c: '#b06cff', f: [[1, 0], [0, 1], [1, 1], [2, 1]] }, S: { c: '#5fe07a', f: [[1, 0], [2, 0], [0, 1], [1, 1]] },
+  Z: { c: '#ff5a6e', f: [[0, 0], [1, 0], [1, 1], [2, 1]] }, J: { c: '#4a7cff', f: [[0, 0], [0, 1], [1, 1], [2, 1]] },
+  L: { c: '#ff9f43', f: [[2, 0], [0, 1], [1, 1], [2, 1]] },
+};
+JUEGOS2.tetris = {
+  nombre: '🧱 Tetris', controles: 'tetris',
+  nuevo() {
+    const s = { t: 0, m: [], pts: 0, lineas: 0, nivel: 1, bolsa: [], caida: 0, rep: {}, cara: 'normal', caraT: 0, flash: null };
+    for (let y = 0; y < TFILAS; y++) s.m.push(new Array(TCOLS).fill(null));
+    s.sig = this.sacar(s); this.nueva(s);
+    return s;
+  },
+  sacar(s) { if (!s.bolsa.length) { s.bolsa = Object.keys(PIEZAS); for (let i = s.bolsa.length - 1; i > 0; i--) { const j = random(i + 1); [s.bolsa[i], s.bolsa[j]] = [s.bolsa[j], s.bolsa[i]]; } } return s.bolsa.pop(); },
+  nueva(s) {
+    const k = s.sig; s.sig = this.sacar(s);
+    s.p = { k, f: PIEZAS[k].f.map(c => c.slice()), x: 3, y: k === 'I' ? -1 : 0 };
+    if (!this.libre(s, s.p.f, s.p.x, s.p.y)) terminar(s, s.pts, s.lineas + ' líneas', s.lineas >= 30 ? 3 : s.lineas >= 15 ? 2 : s.lineas >= 5 ? 1 : 0);
+  },
+  libre(s, f, x, y) { return f.every(([a, b]) => { const cx = x + a, cy = y + b; return cx >= 0 && cx < TCOLS && cy < TFILAS && (cy < 0 || !s.m[cy][cx]); }); },
+  mover(s, dx, dy) { if (this.libre(s, s.p.f, s.p.x + dx, s.p.y + dy)) { s.p.x += dx; s.p.y += dy; return true; } return false; },
+  girar(s) {
+    if (s.p.k === 'O') return;
+    const n = s.p.k === 'I' ? 4 : 3;
+    const f = s.p.f.map(([a, b]) => [n - 1 - b, a]);
+    for (const dx of [0, -1, 1, -2, 2]) for (const dy of [0, -1]) if (this.libre(s, f, s.p.x + dx, s.p.y + dy)) { s.p.f = f; s.p.x += dx; s.p.y += dy; vSfx(1100, 25); return; }
+  },
+  fijar(s) {
+    for (const [a, b] of s.p.f) { const y = s.p.y + b; if (y < 0) { terminar(s, s.pts, s.lineas + ' líneas', s.lineas >= 30 ? 3 : s.lineas >= 15 ? 2 : s.lineas >= 5 ? 1 : 0); return; } s.m[y][s.p.x + a] = PIEZAS[s.p.k].c; }
+    const llenas = [];
+    for (let y = 0; y < TFILAS; y++) if (s.m[y].every(v => v)) llenas.push(y);
+    if (llenas.length) {
+      for (const y of llenas) { s.m.splice(y, 1); s.m.unshift(new Array(TCOLS).fill(null)); }
+      s.lineas += llenas.length; s.pts += [0, 100, 300, 500, 800][llenas.length] * s.nivel;
+      s.nivel = 1 + fl(s.lineas / 10);
+      s.cara = llenas.length >= 4 ? 'wow' : 'feliz'; s.caraT = s.t + 1.4; s.flash = { ys: llenas, t: 0.25 };
+      if (llenas.length >= 4) { vSfx(1200, 80); vSfx(1600, 80); vSfx(2000, 160); } else { vSfx(1300, 60); vSfx(1700, 90); }
+    } else vSfx(300, 30);
+    this.nueva(s);
+  },
+  tecla(s, k, dn) {
+    if (!dn) { delete s.rep[k]; return; }
+    if (k === 'izq') { this.mover(s, -1, 0); s.rep.izq = s.t + 0.17; }
+    else if (k === 'der') { this.mover(s, 1, 0); s.rep.der = s.t + 0.17; }
+    else if (k === 'aba') { if (this.mover(s, 0, 1)) s.pts += 1; s.rep.aba = s.t + 0.05; }
+    else if (k === 'arr' || k === 'girar') this.girar(s);
+    else if (k === 'salto' || k === 'caer') { let n = 0; while (this.mover(s, 0, 1)) n++; s.pts += n * 2; this.fijar(s); }
+  },
+  tap(s) { this.girar(s); },
+  desliz(s, d) { if (d === 'aba') this.tecla(s, 'caer', true); else if (d === 'izq') this.mover(s, -1, 0); else if (d === 'der') this.mover(s, 1, 0); else this.girar(s); },
+  paso(s, dt) {
+    for (const k of ['izq', 'der', 'aba']) if (s.rep[k] && JX.keys[k] && s.t > s.rep[k]) { if (k === 'aba') { if (this.mover(s, 0, 1)) s.pts += 1; } else this.mover(s, k === 'izq' ? -1 : 1, 0); s.rep[k] = s.t + (k === 'aba' ? 0.04 : 0.055); }
+    if (s.flash) { s.flash.t -= dt; if (s.flash.t <= 0) s.flash = null; }
+    s.caida += dt;
+    const vel = Math.max(0.08, 0.8 - (s.nivel - 1) * 0.07);
+    if (s.caida >= vel) { s.caida = 0; if (!this.mover(s, 0, 1)) this.fijar(s); }
+    // la mascota se preocupa si se llena
+    let alto = TFILAS; for (let y = 0; y < TFILAS; y++) if (s.m[y].some(v => v)) { alto = y; break; }
+    if (s.t > s.caraT) s.cara = alto < 6 ? 'miedo' : 'normal';
+  },
+  bloque(c, x, y, col, a) {
+    c.globalAlpha = a || 1;
+    c.fillStyle = col; c.fillRect(x + 1, y + 1, TC - 2, TC - 2);
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(x + 1, y + 1, TC - 2, 4);
+    c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(x + 1, y + TC - 5, TC - 2, 4);
+    c.globalAlpha = 1;
+  },
+  dibujar(c, s) {
+    const g = c.createLinearGradient(0, 0, 0, GH); g.addColorStop(0, '#1a1150'); g.addColorStop(1, '#0b0830'); c.fillStyle = g; c.fillRect(0, 0, GW, GH);
+    rrect(c, TX0 - 4, TY0 - 4, TCOLS * TC + 8, TFILAS * TC + 8, 8, '#0a0720', '#7b5fe0', 3);
+    c.strokeStyle = 'rgba(255,255,255,0.05)'; c.lineWidth = 1;
+    for (let x = 1; x < TCOLS; x++) { c.beginPath(); c.moveTo(TX0 + x * TC, TY0); c.lineTo(TX0 + x * TC, TY0 + TFILAS * TC); c.stroke(); }
+    for (let y = 0; y < TFILAS; y++) for (let x = 0; x < TCOLS; x++) if (s.m[y][x]) this.bloque(c, TX0 + x * TC, TY0 + y * TC, s.m[y][x]);
+    if (s.p && !s.fin) {
+      let gy = s.p.y; while (this.libre(s, s.p.f, s.p.x, gy + 1)) gy++;
+      for (const [a, b] of s.p.f) if (gy + b >= 0) { c.strokeStyle = PIEZAS[s.p.k].c; c.globalAlpha = 0.45; c.lineWidth = 2; c.strokeRect(TX0 + (s.p.x + a) * TC + 2, TY0 + (gy + b) * TC + 2, TC - 4, TC - 4); c.globalAlpha = 1; }
+      for (const [a, b] of s.p.f) if (s.p.y + b >= 0) this.bloque(c, TX0 + (s.p.x + a) * TC, TY0 + (s.p.y + b) * TC, PIEZAS[s.p.k].c);
+    }
+    if (s.flash) { c.fillStyle = 'rgba(255,255,255,' + (s.flash.t * 3) + ')'; c.fillRect(TX0, TY0, TCOLS * TC, TFILAS * TC); }
+    // panel de la derecha
+    const px = TX0 + TCOLS * TC + 14, pw = GW - px - 8;
+    c.fillStyle = '#c9b8ff'; c.font = 'bold 14px "Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('Sigue', px + pw / 2, TY0 + 8);
+    rrect(c, px, TY0 + 20, pw, 64, 10, '#0a0720', '#4a3fb0', 2);
+    const fs = PIEZAS[s.sig].f, mnx = Math.min(...fs.map(v => v[0])), mxx = Math.max(...fs.map(v => v[0])), mny = Math.min(...fs.map(v => v[1])), mxy = Math.max(...fs.map(v => v[1]));
+    const tc = 16, ox = px + pw / 2 - (mxx - mnx + 1) * tc / 2, oy = TY0 + 52 - (mxy - mny + 1) * tc / 2;
+    for (const [a, b] of fs) { c.fillStyle = PIEZAS[s.sig].c; c.fillRect(ox + (a - mnx) * tc + 1, oy + (b - mny) * tc + 1, tc - 2, tc - 2); }
+    const dato = (t, v, y) => { c.fillStyle = '#c9b8ff'; c.font = 'bold 13px "Trebuchet MS",sans-serif'; c.fillText(t, px + pw / 2, y); c.fillStyle = '#fff'; c.font = 'bold 20px "Trebuchet MS",sans-serif'; c.fillText(v, px + pw / 2, y + 20); };
+    dato('Puntos', s.pts, TY0 + 108); dato('Líneas', s.lineas, TY0 + 160); dato('Nivel', s.nivel, TY0 + 212);
+    // la mascota mirando la partida
+    const cy = TY0 + 300, r = Math.min(40, pw / 2 - 2);
+    const salto = s.cara === 'feliz' || s.cara === 'wow' ? -Math.abs(Math.sin(s.t * 12)) * 10 : (s.cara === 'miedo' ? Math.sin(s.t * 40) * 2 : 0);
+    c.drawImage(JX.cara, px + pw / 2 - r, cy - r + salto, r * 2, r * 2);
+    const txt = { feliz: '¡Bien!', wow: '¡TETRIS!', miedo: '¡Cuidado!', normal: '' }[s.cara];
+    if (txt) { c.fillStyle = s.cara === 'miedo' ? '#ff7a8a' : '#ffd84a'; c.font = 'bold 15px "Trebuchet MS",sans-serif'; c.fillText(txt, px + pw / 2, cy + r + 16); }
+    hud(c, '🧱 Tetris', 'Récord ' + ((P.recJ && P.recJ.tetris) || 0));
+    if (s.t < 3) { c.save(); c.globalAlpha = Math.min(1, 3 - s.t); c.fillStyle = '#fff'; c.font = 'bold 15px "Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.fillText('Tocá la pantalla para girar', TX0 + TCOLS * TC / 2, TY0 + 200); c.fillText('Deslizá abajo para tirarla', TX0 + TCOLS * TC / 2, TY0 + 222); c.restore(); }
   },
 };
 
