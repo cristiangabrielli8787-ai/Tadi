@@ -9,7 +9,35 @@ const suave = k => k < 0 ? 0 : (k > 1 ? 1 : k * k * (3 - 2 * k));
 const entraSale = (fr, a, b) => fr < a ? suave(fr / a) : (fr > 1 - b ? suave((1 - fr) / b) : 1);
 
 // cada conducta: cuanto dura, cuando conviene y que le hace al cuerpo y la cara
+const esDragon = () => typeof ESPECIES !== 'undefined' && ESPECIES[P.especie] && ESPECIES[P.especie].dragon;
 const CONDUCTAS = {
+  // solo dragones: despega, da vueltas por la pantalla y aterriza
+  volar: {
+    dur: () => random(4500, 6500), peso: () => esDragon() ? 5 : 0,
+    empezar(v) { v.x0 = VIDA.posX; VIDA.posObj = VIDA.posX; v.lado = random(2) ? 1 : -1; vSfx(500, 60); vSfx(700, 80); },
+    hacer(fr, v, now) {
+      let dx = 0, dy, rot = 0;
+      if (fr < 0.15) { dy = -suave(fr / 0.15) * 80; }
+      else if (fr < 0.85) {
+        const k = (fr - 0.15) / 0.7, a = k * Math.PI * 2;
+        dx = Math.sin(a) * 135 * v.lado - v.x0 * suave(Math.min(1, k * 3)); dy = -80 + Math.sin(a * 2) * 40; rot = Math.cos(a) * 0.2 * v.lado;
+      } else { const k = suave((fr - 0.85) / 0.15); dx = -v.x0; dy = -80 * (1 - k); if (fr > 0.98 && !v.ya) { v.ya = 1; polvo(); vSfx(300, 60); } }
+      return { dx, dy, rot, vOjo: fr > 0.2 && fr < 0.8 ? 'feliz' : null, boca: 'grande', vuelo: 1, mej: true };
+    },
+    terminar() { VIDA.posX = 0; VIDA.posObj = 0; },
+  },
+  volarAlto: {
+    dur: () => 5200, peso: () => esDragon() ? 2 : 0,
+    hacer(fr, v, now) {
+      let dy;
+      if (fr < 0.3) dy = -suave(fr / 0.3) * 420;
+      else if (fr < 0.5) dy = -420;
+      else dy = -420 * (1 - suave((fr - 0.5) / 0.4));
+      if (fr > 0.5 && !v.ya) { v.ya = 1; vSfx(900, 60); vSfx(1200, 80); }
+      if (fr > 0.88 && !v.txt) { v.txt = 1; VIDA.txt = { t: '¡Llegué!', fin: millis() + 1300 }; polvo(); }
+      return { dy, rot: Math.sin(now / 300) * 0.06, vOjo: fr > 0.85 ? 'feliz' : null, boca: 'abierta', vuelo: 1, pyv: fr < 0.5 ? -0.8 : 0.5 };
+    },
+  },
   pasear: {
     dur: () => random(2200, 3400),
     peso: () => 3,
@@ -164,6 +192,9 @@ function vidaPropia(now, m) {
   // si no hace nada, de a poco vuelve al centro
   if (VIDA.act !== 'pasear') VIDA.posX += (VIDA.posObj - VIDA.posX) * 0.02;
   r.dx = VIDA.posX;
+  // los dragones flotan aleteando
+  let aleteoObj = 0;
+  if (esDragon() && m !== M_SLEEPING && m !== M_SICK) { aleteoObj = 0.3; r.dy += -14 + Math.sin(now / 650) * 7; r.rot += Math.sin(now / 1300) * 0.03; }
   if (VIDA.act) {
     const fr = (now - VIDA.ini) / (VIDA.fin - VIDA.ini);
     const o = CONDUCTAS[VIDA.act].hacer(Math.min(1, Math.max(0, fr)), VIDA.v, now) || {};
@@ -172,7 +203,10 @@ function vidaPropia(now, m) {
     for (const k of ['est', 'sx', 'esc']) if (o[k] !== undefined) r[k] = o[k];
     for (const k of ['vOjo', 'boca', 'pxv', 'pyv', 'ceja', 'parpado', 'brillo']) if (o[k] !== undefined && o[k] !== null) r[k] = o[k];
     if (o.mej) r.mej = true;
+    if (o.vuelo) aleteoObj = o.vuelo;
   }
+  VIDA.aleteo = (VIDA.aleteo || 0) + (aleteoObj - (VIDA.aleteo || 0)) * 0.08;
+  VIDA.altura = -r.dy;
   // inclinar el celular: se resbala para el lado que baja
   if (Math.abs(VIDA.inclS) > 12 && m !== M_SLEEPING) { const k = ci((Math.abs(VIDA.inclS) - 12) / 30, 0, 1) * Math.sign(VIDA.inclS); r.dx += k * 45; r.rot += k * 0.12; if (Math.abs(k) > 0.6 && !r.vOjo) r.vOjo = 'sorpresa'; }
   return r;

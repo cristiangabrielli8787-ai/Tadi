@@ -381,8 +381,10 @@ function cresta(c, tipo, col, t) {
 }
 function alitas(c, col, t) {
   const os = tono2(col, -0.45), mem = tono2(col, -0.12);
+  const a = typeof VIDA !== 'undefined' ? (VIDA.aleteo || 0) : 0;       // 0 quieto .. 1 volando
+  const bate = Math.sin(t / (420 - 330 * a)) * (0.12 + 0.55 * a), tam = 1 + 0.45 * a;
   for (const s of [-1, 1]) {
-    c.save(); c.translate(200 + s * 120, 262); c.rotate(s * (-0.35 + Math.sin(t / 420) * 0.12)); c.scale(s, 1);
+    c.save(); c.translate(200 + s * 120, 262 - 20 * a); c.rotate(s * (-0.35 - 0.35 * a + bate)); c.scale(s * tam, tam);
     c.beginPath(); c.moveTo(0, 0); c.lineTo(20, -70); c.quadraticCurveTo(46, -60, 62, -40); c.quadraticCurveTo(54, -30, 58, -14); c.quadraticCurveTo(44, -12, 40, 2); c.quadraticCurveTo(24, -2, 16, 12); c.closePath();
     c.fillStyle = mem; c.fill(); c.strokeStyle = os; c.lineWidth = 3; c.stroke();
     linea(c, [0, 0, 20, -70], os, 4); linea(c, [6, -20, 58, -14], os, 2); linea(c, [8, -10, 40, 2], os, 2);
@@ -713,7 +715,7 @@ function dibujarAnimal(c0, now, m, op) {
   } else {
   // cuerpo y cabeza
   const resp = 1 + Math.sin(now / 1900) * 0.012;
-  c.save(); c.globalAlpha = 0.22; elip(c, 200 + dx * 0.5, 296, 130, 14, '#000'); c.restore();
+  { const alto = Math.max(0, -dy), k = Math.max(0.25, 1 - alto / 180); c.save(); c.globalAlpha = 0.22 * k; elip(c, 200 + dx * 0.5, 296, 130 * k, 14 * k, '#000'); c.restore(); }
   if (typeof escalaEtapa === 'function') {                    // bebe mas chiquita; con gorro baja un poco para que entre
     const eg = escalaEtapa(); c.translate(200, 318); c.scale(eg, eg); c.translate(-200, -318);
     if (hayCabeza()) c.translate(0, 14);
